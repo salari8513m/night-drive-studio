@@ -10,13 +10,14 @@ Built for short-form vertical content (Reels, Shorts, TikTok), with a focus on m
 
 No install needed: download or clone the repo and open `index.html` in Chrome or Edge. To host it, enable **GitHub Pages** (Settings → Pages → Deploy from branch → `main` / root) and the editor will be live at `https://salari8513m.github.io/night-drive-studio/`.
 
-## What's new in v0.3.0
+## What's new in v0.4.0
 
-- **59 GL Transitions** from the open [GL Transitions](https://github.com/gl-transitions/gl-transitions) collection (Cross Zoom, Whip Pan, Cube, Glitch Memories, Swirl, Warp Speed, Ripple…), rendered with WebGL in the preview, the export and the headless renderer — 90 cut transitions in total.
-- **Cleaner layout**: icon rail on the left, a main toolbar above the timeline (undo/redo, split, delete, duplicate, speed, freeze, copy/paste look, Auto beat edit, snap, zoom) with tooltips, and a properties panel with collapsible sections that only shows what applies to the selected clip.
-- **Auto beat edit**: one click finds the beats in your music and cuts the video clips on your track to them.
-- **Search, Favorites and Recent** in the Transitions, Effects and Filters panels; transitions are grouped (Basic, Motion, Wipes, 3D, Glitch, Distort, GL).
-- **Speed presets** (0.25×–4×) and ramp presets, **Apply transition to all cuts**, **copy / paste a clip's look**, **12 LUT-style color grades**, and **export presets** (Reel / Short 1080×1920, YouTube 1080p, Square, Instagram feed).
+- **Smart tools** (signal-based, no AI needed): **Detect scenes** splits a long video at shot changes, **Remove silence** cuts dead air out of talking clips, **Auto reframe 16:9 → 9:16** cover-fits and keyframes the crop centre to follow the action (with a keyframable **Crop centre** slider), **music ducking** lowers the music while a clip has sound, **Beat pulse** zooms on every beat, and **motion blur** for fast moves and speed ramps.
+- **Templates**: a **Car reel 9:16 · phonk** starter (12 beat-cut slots with whip / flash / cross-zoom cuts, glitch title, beat pulse, grade, ducking) and a Cinematic 16:9 one — drop clips on the slots or press **Fill slots**. Six new **animated title intros** (Glitch title, Blur reveal, Wipe title, Drop & bounce, Rise lower third, Car spec card).
+- **Keyframe ease presets** (Smooth, Snappy, Whip, Slow start, Overshoot, Anticipate) with a curve preview.
+- **AI-ready**: every edit now runs through one JSON command layer, [`NDS.api`](docs/API.md) — the toolbar, panels, shortcuts, plugins and the new **AI tab** all use it, with undo. The AI tab works with any OpenAI-compatible model: it sends the timeline JSON and your instruction, shows the proposed actions for you to confirm, applies them as one undo step. Your API key stays in your browser. Plugins can add panels and actions with `NDS.registerPlugin()`; see the [roadmap](docs/ROADMAP.md) for the AI tools planned next (Whisper captions, background removal, upscaling…).
+
+v0.3.0 added 59 GL Transitions, the new layout, Auto beat edit, LUT grades and export presets — see [CHANGELOG.md](CHANGELOG.md).
 
 ![GL Cross Zoom transition rendered by the headless renderer](docs/gl-crosszoom.jpg)
 
@@ -32,27 +33,34 @@ No install needed: download or clone the repo and open `index.html` in Chrome or
 - Crop, transform (position, scale, rotation), flip, Fit with blurred background
 - Speed presets (0.25×, 0.5×, 1×, 2×, 4×) and custom speed, reverse, freeze frame, **speed ramps** (montage, hero, bullet, flash-in, flash-out, jump cut)
 - Adjustments (brightness, contrast, saturation, exposure, blur), masks, chroma key, blend modes
-- Keyframes with easing
+- Keyframes with easing presets and a curve preview, motion blur
+- **Detect scenes** (split at shot changes), **Remove silence** (dead-air remover), **Auto reframe** to 9:16 with a keyframable crop centre
 - Copy / paste a clip's look (filter, grade, adjustments, effects) — `Alt+C` / `Alt+V`
 
 **Look**
 - 27 filters (Night drive, Teal & orange, Cyberpunk, Noir…) and 12 LUT-style color grades (Film print, Night city, Bleach, Cross process, Silver noir…)
-- 23 effects (flash, shake, RGB split, zoom blur, zoom pulse, echo, grain, vignette, letterbox…)
+- 24 effects (flash, shake, RGB split, zoom blur, zoom pulse, **beat pulse**, echo, grain, vignette, letterbox…)
 - **90 cut transitions** with real overlap: 31 built-in (dissolve, whip pan, glitch, zoom, wipes, iris…) plus 59 WebGL shaders from GL Transitions, with live preview tiles, search, groups, favorites and recent
 - Apply a transition to every cut in one click
 - In / out animations, stickers
 
 **Text & audio**
-- Text with fonts, outline, shadow and animations; captions and SRT import/export
-- Volume, fades, waveforms, sound effects
+- Text with fonts, outline, shadow and animations (incl. glitch, blur, wipe, drop and rise intros) and 17 text templates; captions and SRT import/export
+- Volume, fades, waveforms, sound effects, clip roles (music / voice / SFX) and **music ducking**
 - **Beat detection**: Auto beat edit, mark beats, cut on beats, align cuts to beats
 
 **Preview & export**
 - Live preview, fullscreen, aspect ratios (9:16, 16:9, 1:1, 4:5…)
 - Export presets (Reel / Short, YouTube 1080p, Square, Instagram feed), MP4 / WebM, 480p–4K, 24 / 30 / 60 fps (Canvas + Web Audio + MediaRecorder)
 
-**Projects**
+**Projects & templates**
 - Autosave, open, rename, duplicate, delete; project file import/export
+- Project templates with beat-timed slots (Car reel 9:16 · phonk, Cinematic 16:9), Fill slots
+
+**AI & automation**
+- `NDS.api`: JSON actions for every edit, `getTimeline()` / `applyPlan()`, one undo step per action or plan ([docs/API.md](docs/API.md))
+- AI tab for any OpenAI-compatible provider: prompt → proposed actions → confirm → apply → undo
+- Plugin hook `NDS.registerPlugin({id, name, panel, actions})` ([docs/ROADMAP.md](docs/ROADMAP.md))
 
 **Mobile**
 - Under 768px wide the panels stack, text stays at least 12px and every tap target is at least 44px.
@@ -78,7 +86,7 @@ pip install playwright && python3 -m playwright install chromium
 python3 tools/render_reel.py examples/plan.json
 ```
 
-A plan gives the music, the clips, and either automatic beat cuts or explicit `segments` (start, end, source in-point, speed, ramp, effects, transition). See `examples/plan.json` — a 20 s beat-synced car reel with a slow-motion intro, a flash on the drop, speed ramps on heavy hits and a fast montage.
+Intermediate files are written next to the output file, not into `/tmp`. A plan gives the music, the clips, and either automatic beat cuts or explicit `segments` (start, end, source in-point, speed, ramp, effects, transition). See `examples/plan.json` — a 20 s beat-synced car reel with a slow-motion intro, a flash on the drop, speed ramps on heavy hits and a fast montage.
 
 ## Project layout
 
@@ -90,9 +98,11 @@ src/b.js            timeline operations, keyframes, video pool
 src/c.js            render engine + audio engine
 src/d.js            preview, playback, timeline UI
 src/e.js            panels, properties, captions, SFX
-src/f.js            export, projects, help, init
-tools/              headless renderer, Playwright tests (test.py … test5.py), build_glt.py
-docs/               screenshot
+src/f.js            export, projects, help, init, headless render helpers (NDS.frameAt / mixWav)
+src/g.js            smart tools (scenes, silence, reframe), templates, Smart menu
+src/h.js            NDS.api command layer, timeline JSON, AI assistant, plugins
+tools/              headless renderer, Playwright tests (test.py … test6.py), make_test_assets.sh, build_glt.py
+docs/               API.md, ROADMAP.md, screenshots
 examples/           example render plan
 ```
 
@@ -100,7 +110,7 @@ Build `index.html` from source:
 
 ```bash
 cd src
-cat a.js b.js c.js d.js e.js f.js > all.js && node --check all.js
+cat a.js b.js c.js d.js e.js f.js g.js h.js > all.js && node --check all.js
 (cat head.html all.js; echo '</script></body></html>') > ../index.html
 ```
 
@@ -149,3 +159,23 @@ Press the **?** button in the editor for the full list.
 ## License
 
 MIT © Thomas Akoto (the editor). Third-party code keeps its own license; see [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
+
+## Scripting and AI
+
+Every edit is a JSON action:
+
+```js
+await NDS.api.applyPlan({ actions: [
+  { action: 'applyTemplate', args: { id: 'car-reel-phonk' } },
+  { action: 'fillSlots', args: {} },
+  { action: 'setTransition', args: { all: true, type: 'gl:WhipPan', dur: 0.35 } }
+] });                       // one undo step
+NDS.api.getTimeline();      // JSON snapshot; applyPlan(timeline) restores it
+```
+
+The full action list, the timeline JSON schema, the AI assistant protocol and the plugin API are in [docs/API.md](docs/API.md).
+
+## Tests
+
+The Playwright tests in `tools/` expect the editor and test media in `/workspace/work/editor/`. `tools/make_test_assets.sh` generates the synthetic clips used by `test6.py` (shot changes, speech with pauses, a moving subject, a music tone) with ffmpeg.
+

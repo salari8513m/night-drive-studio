@@ -37,7 +37,7 @@ svg{width:16px;height:16px;flex:none}
 #left,#right,#center{background:var(--p1);min-height:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 #left{flex-direction:row}
 #tabs{display:flex;flex-direction:column;gap:2px;padding:6px;width:76px;flex:none;border-right:1px solid var(--line);background:#0e1117;overflow-y:auto}
-#tabs button{border:0;border-radius:10px;background:transparent;flex-direction:column;gap:4px;padding:9px 0;font-size:12px;color:var(--mu);justify-content:center;min-height:56px}
+#tabs button{border:0;border-radius:10px;background:transparent;flex-direction:column;gap:3px;padding:6px 0;font-size:12px;color:var(--mu);justify-content:center;min-height:48px;flex:none}
 #tabs button svg{width:20px;height:20px}#tabs button:hover{color:var(--tx);background:var(--p2)}
 #tabs button.on{color:var(--ac);background:var(--acbg)}
 #leftCol{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
@@ -149,7 +149,7 @@ details.sec .cnt{font-size:12px;color:var(--ac);background:var(--acbg);border-ra
 #dragGhost{position:fixed;inset:0;border:3px dashed var(--ac);background:#38bdf814;z-index:150;display:none;align-items:center;justify-content:center;font-size:22px;font-weight:700;pointer-events:none}
 #tip{position:fixed;z-index:300;pointer-events:none;background:#f1f5f9;color:#0b0d12;font-size:12px;font-weight:600;padding:5px 9px;border-radius:7px;box-shadow:0 6px 20px #000a;display:none;max-width:260px;white-space:normal}
 #tip kbd{background:#e2e8f0;border-color:#cbd5e1;color:#334155}
-.pop{position:fixed;z-index:120;background:var(--p2);border:1px solid var(--line2);border-radius:12px;padding:6px;min-width:200px;box-shadow:0 16px 40px #000c;max-height:70vh;overflow:auto}
+.pop{position:fixed;z-index:120;background:var(--p2);border:1px solid var(--line2);border-radius:12px;padding:6px;min-width:200px;width:max-content;max-width:min(380px,94vw);box-shadow:0 16px 40px #000c;max-height:70vh;overflow:auto}
 .pop .pl{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.6px;padding:6px 8px 4px}
 .pop button{width:100%;background:transparent;border:0;justify-content:flex-start;padding:7px 9px;border-radius:7px}.pop button:hover{background:var(--p4)}
 .pop button.on{color:var(--ac);background:var(--acbg)}.pop button small{margin-left:auto;color:var(--mu);font-size:12px}
@@ -168,6 +168,18 @@ a{color:var(--ac)}
 .tiles.mini{grid-template-columns:repeat(3,1fr)}.tiles.mini .tn{padding:3px 6px}
 .empty{color:var(--mu);font-size:12px;padding:14px 4px;text-align:center}
 .prj.cur{border-color:var(--ac)}#stageWrap.theater #stage{box-shadow:none}
+.clip.slot{background:repeating-linear-gradient(135deg,#0f172a 0 10px,#131c31 10px 20px)!important;border:1.5px dashed #38bdf8}.clip.slot:after{background:#38bdf8!important}
+.tplc{display:flex;gap:10px;align-items:center;background:var(--p2);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}.tplc b{display:block;margin-bottom:2px}
+.tpli{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#0ea5e9,#8b5cf6);display:flex;align-items:center;justify-content:center;flex:none;color:#fff}.tpli svg{width:20px;height:20px}
+.aires{background:var(--p2);border:1px solid var(--line2);border-radius:10px;padding:10px;margin:8px 0}
+.aiacts{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.aiact{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:start;background:var(--p1);border:1px solid var(--line);border-radius:8px;padding:6px 8px;cursor:pointer}
+.aiact input{grid-row:span 2;margin-top:2px}.aiact code{grid-column:2;font-size:12px;color:var(--mu);word-break:break-all;white-space:normal}.aiact em{grid-column:2;color:var(--red);font-size:12px;font-style:normal}.aiact.bad{opacity:.7}
+.aihint{border-color:rgba(167,139,250,.5)}.aihint svg{color:var(--ac2)}
+.easeg{display:block;width:100%;max-width:240px;height:84px;border-radius:8px;margin:6px 0}
+.easep button{flex:0 1 auto;min-width:0;padding:4px 7px}
+.smartb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}.smartb button{justify-content:center;white-space:normal;text-align:center;padding:7px 6px;line-height:1.2}
+#leftBody .chiprow button{white-space:nowrap}
 @media (max-width:1250px){#main{grid-template-columns:330px minmax(0,1fr) 290px}#tlbar .lbl{display:none}}
 @media (max-width:1100px){#main{grid-template-columns:292px minmax(0,1fr) 260px}#tabs{width:64px}}
 @media (max-width:768px){
@@ -206,6 +218,7 @@ a{color:var(--ac)}
   <div class="sp"></div>
   <select id="aspect" title="Aspect ratio"><option>16:9</option><option>9:16</option><option>1:1</option><option>4:5</option><option>4:3</option><option>21:9</option></select>
   <button id="bHelp" class="ghost icon" title="Help, shortcuts &amp; credits"></button>
+  <button id="bAI" class="ghost" title="AI assistant"></button>
   <button id="bExport" class="pri" title="Export video"></button>
  </header>
  <div id="main">

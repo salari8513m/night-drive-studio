@@ -73,9 +73,11 @@ async def main(plan):
         print('timeline', info, flush=True)
         dur = info['dur']; W, H = await pg.evaluate(f'()=>NDS.dims({W0})')
         wav = await pg.evaluate(f'()=>NDS.mixWav({dur})')
-        tmp = tempfile.mkdtemp(); wavp = os.path.join(tmp, 'mix.wav')
+        out_final = os.path.abspath(plan['out']); os.makedirs(os.path.dirname(out_final), exist_ok=True)
+        # intermediates live next to the output (never directly in /tmp)
+        tmp = tempfile.mkdtemp(prefix='.nds_render_', dir=os.path.dirname(out_final)); wavp = os.path.join(tmp, 'mix.wav')
         open(wavp, 'wb').write(base64.b64decode(wav.split(',')[1]))
-        out_final = plan['out']; out = os.path.join('/tmp', os.path.basename(out_final))
+        out = os.path.join(tmp, os.path.basename(out_final))
         ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-framerate', str(fps), '-c:v', 'mjpeg', '-i', '-', '-i', wavp,
                                '-af', plan.get('af', 'loudnorm=I=-14:TP=-1'), '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-maxrate', '16M', '-bufsize', '32M', '-pix_fmt', 'yuv420p',
                                '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
@@ -85,7 +87,7 @@ async def main(plan):
             ff.stdin.write(base64.b64decode(d.split(',')[1]))
             if i % 60 == 0: print(f'frame {i}/{n}', flush=True)
         ff.stdin.close(); ff.wait()
-        import shutil; shutil.copy(out, out_final); out = out_final
+        import shutil; shutil.move(out, out_final); shutil.rmtree(tmp, ignore_errors=True); out = out_final
         if plan.get('project_out'):
             await pg.evaluate('()=>{exporting=false}')
         print('errors', errs[:5]); print('wrote', out)
