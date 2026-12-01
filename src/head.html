@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Drive Studio — Online Video Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Montserrat:wght@400;700;900&family=Bebas+Neue&family=Oswald:wght@400;700&family=Playfair+Display:wght@400;700&family=Permanent+Marker&family=Vazirmatn:wght@400;700;900&display=swap">
+<style>
+:root{--bg:#0a0b0e;--p1:#121419;--p2:#191c23;--p3:#22262f;--line:#2a2f39;--tx:#e7e9ee;--mu:#8b92a0;--ac:#22d3ee;--ac2:#a78bfa;--red:#f43f5e;--warn:#f59e0b;--ok:#10b981}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.35 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;background:var(--p3);border:1px solid var(--line);border-radius:7px;padding:5px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover{border-color:#3b4250;background:#282c36}button:disabled{opacity:.4;cursor:not-allowed}
+button.pri{background:linear-gradient(135deg,#06b6d4,#8b5cf6);border:0;color:#fff;font-weight:700}
+button.ghost{background:transparent;border-color:transparent}button.ghost:hover{background:var(--p3)}
+button.on{border-color:var(--ac);color:var(--ac)}button.icon{padding:5px 7px}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--p1);border:1px solid var(--line);border-radius:6px;padding:4px 6px;user-select:text}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:18px;flex:1;min-width:60px}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--p3);border-radius:4px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--ac);margin-top:-4.5px}
+input[type=range]::-moz-range-track{height:4px;background:var(--p3);border-radius:4px}input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:var(--ac)}
+input[type=color]{padding:0;width:30px;height:24px;border-radius:5px}
+svg{width:16px;height:16px;flex:none}
+#app{display:grid;grid-template-rows:48px 1fr 36px var(--tlh,300px);height:100vh}
+#top{display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--p1);border-bottom:1px solid var(--line)}
+#top .logo{font-weight:800;letter-spacing:.3px;display:flex;align-items:center;gap:7px;margin-right:6px}
+#top .logo i{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#06b6d4,#8b5cf6);display:inline-block}
+#pname{background:transparent;border:1px solid transparent;font-weight:600;width:200px}#pname:hover,#pname:focus{border-color:var(--line);background:var(--p2)}
+.sp{flex:1}.badge{font-size:11px;color:var(--mu);padding:3px 7px;border:1px solid var(--line);border-radius:20px}
+#main{display:grid;grid-template-columns:300px 1fr 310px;min-height:0}
+#left,#right{background:var(--p1);min-height:0;display:flex;flex-direction:column}
+#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
+#tabs{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--line)}
+#tabs button{border:0;border-radius:0;background:transparent;flex-direction:column;gap:2px;padding:7px 0;font-size:11px;color:var(--mu)}
+#tabs button.on{color:var(--ac);background:var(--p2)}
+#leftBody,#props{overflow:auto;padding:10px;flex:1;min-height:0}
+h4{margin:12px 0 7px;font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--mu)}h4:first-child{margin-top:0}
+.drop{border:1.5px dashed #3a4150;border-radius:10px;padding:16px;text-align:center;color:var(--mu);cursor:pointer}.drop:hover{border-color:var(--ac);color:var(--tx)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mi{background:var(--p2);border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:grab;position:relative}
+.mi .th{aspect-ratio:16/10;background:#000 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--mu)}
+.mi .nm{padding:4px 6px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi .du{position:absolute;right:4px;top:4px;background:#000a;padding:1px 5px;border-radius:4px;font-size:10px}
+.mi .ad{position:absolute;left:4px;top:4px;display:none;gap:3px}.mi:hover .ad{display:flex}.mi .ad button{padding:2px 5px}
+.list .row{display:flex;align-items:center;gap:6px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--p2);margin-bottom:6px}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chips button{justify-content:center;padding:9px 4px}
+.preset{height:54px;justify-content:center;font-weight:700}
+#center{display:flex;flex-direction:column;min-width:0;min-height:0;background:#07080a}
+#stageWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;position:relative}
+#stage{position:relative;box-shadow:0 0 0 1px #222}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}#pv{background:#000}
+#welcome{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#welcome .card{background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:26px;text-align:center;max-width:380px}
+#welcome .card .drop{padding:28px;margin:14px 0}
+#transport{height:42px;display:flex;align-items:center;gap:6px;padding:0 10px;border-top:1px solid var(--line);background:var(--p1)}
+#tc{font-variant-numeric:tabular-nums;color:var(--mu);min-width:150px}#tc b{color:var(--tx)}
+#meter{width:60px;height:6px;background:var(--p3);border-radius:4px;overflow:hidden}#meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--warn),var(--red))}
+.theater{position:fixed!important;inset:0;z-index:50;background:#000}
+#tlbar{display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--p1);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#tlbar .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+#timeline{display:grid;grid-template-columns:160px 1fr;min-height:0;background:var(--p1)}
+#heads{border-right:1px solid var(--line);overflow:hidden;padding-top:26px}
+.head{height:var(--th);display:flex;align-items:center;gap:2px;padding:0 6px;border-bottom:1px solid #1d2027;font-size:11px;color:var(--mu)}
+.head span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.head button{padding:2px 3px;background:transparent;border:0;font-size:9px}.head svg{width:14px;height:14px}
+#tls{overflow:auto;position:relative}
+#tlin{position:relative;min-height:100%}
+#ruler{height:26px;position:sticky;top:0;z-index:5;background:var(--p1);border-bottom:1px solid var(--line);cursor:pointer}
+#ruler .tk{position:absolute;top:0;height:100%;border-left:1px solid #343a45;font-size:10px;color:var(--mu);padding:3px 0 0 3px}
+#ruler .tk.s{height:6px;top:auto;bottom:0}
+.track{height:var(--th);position:relative;border-bottom:1px solid #1d2027}
+.track.text{background:#13151b}.track.audio{background:#111419}.track.dragover{background:#1a2430}
+.clip{position:absolute;top:4px;bottom:4px;border-radius:6px;overflow:hidden;cursor:grab;border:1.5px solid transparent;background-repeat:repeat-x;background-size:auto 100%}
+.clip.video,.clip.image{background-color:#1e3a5f}.clip.text{background:#5b3d99}.clip.audio{background:#0f4d3f}
+.clip.sel{border-color:#fff;box-shadow:0 0 0 1px var(--ac)}
+.clip .lb{position:absolute;left:6px;top:2px;font-size:10.5px;font-weight:600;text-shadow:0 1px 2px #000;white-space:nowrap;pointer-events:none;z-index:2}
+.clip canvas{position:absolute;left:0;bottom:0;width:100%;height:70%;pointer-events:none}
+.clip .hl,.clip .hr{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize;z-index:3}.clip .hl{left:0}.clip .hr{right:0}
+.clip:hover .hl,.clip:hover .hr,.clip.sel .hl,.clip.sel .hr{background:#ffffff40}
+.clip .kfd{position:absolute;bottom:2px;width:7px;height:7px;background:#fde047;transform:rotate(45deg);margin-left:-3.5px;z-index:2;pointer-events:none}
+.clip .tri,.clip .tro{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#ffffff55,transparent);pointer-events:none}.clip .tro{background:linear-gradient(270deg,#ffffff55,transparent)}
+.clip .fx{position:absolute;right:6px;top:2px;font-size:9px;background:#0008;border-radius:3px;padding:0 3px;z-index:2}
+#ph{position:absolute;top:0;bottom:0;width:2px;background:var(--ac);z-index:6;pointer-events:none}
+#ph:before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top:8px solid var(--ac)}
+#snapline{position:absolute;top:26px;bottom:0;width:1px;background:#fde047;z-index:6;display:none;pointer-events:none}
+.pr{display:flex;align-items:center;gap:7px;margin:6px 0}.pr label{width:78px;color:var(--mu);font-size:11.5px;flex:none}
+.pr .v{width:46px;text-align:right;font-variant-numeric:tabular-nums;font-size:11px;color:var(--mu)}
+.pr input[type=number]{width:70px}.pr select{flex:1}.pr textarea{flex:1;min-height:60px;resize:vertical}
+.kfb{width:18px;height:18px;padding:0;justify-content:center;background:transparent;border:0;color:#555}
+.kfb.has{color:#a38b00}.kfb.at{color:#fde047}
+.sec{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
+.row2{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.muted{color:var(--mu);font-size:11.5px}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:100}
+#modal.show{display:flex}
+#modal .box{background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(560px,94vw);max-height:88vh;overflow:auto}
+#modal h3{margin:0 0 12px}
+.prj{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--p2)}
+.prj .pt{width:96px;height:54px;border-radius:6px;background:#000 center/cover;flex:none}
+.prj .pi{flex:1;min-width:0}.prj .pi b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:10px;background:var(--p3);border-radius:8px;overflow:hidden;margin:12px 0 6px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#06b6d4,#8b5cf6);transition:width .2s}
+#toasts{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;z-index:200}
+.toast{background:var(--p2);border:1px solid var(--line);border-left:3px solid var(--ac);padding:9px 12px;border-radius:8px;max-width:340px;box-shadow:0 8px 30px #0008}
+.toast.err{border-left-color:var(--red)}.toast.warn{border-left-color:var(--warn)}
+#txtEdit{position:absolute;z-index:20;display:none;background:#000c;color:#fff;border:1px solid var(--ac);font-size:18px;min-width:200px;min-height:60px}
+#dragGhost{position:fixed;inset:0;border:3px dashed var(--ac);background:#22d3ee14;z-index:150;display:none;align-items:center;justify-content:center;font-size:22px;font-weight:700;pointer-events:none}
+#resizer{height:5px;cursor:ns-resize;background:transparent;position:relative;margin-top:-3px;z-index:8}
+kbd{background:var(--p3);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px}
+table.k{width:100%;border-collapse:collapse}table.k td{padding:4px;border-bottom:1px solid var(--line)}
+@media (max-width:1100px){#main{grid-template-columns:240px 1fr 260px}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header id="top">
+  <div class="logo"><i></i>Night Drive Studio</div>
+  <input id="pname" title="Rename project" value="Untitled project">
+  <button id="bProjects" title="All projects"></button>
+  <button id="bNew" title="New project"></button>
+  <button id="bSaveFile" class="icon" title="Save project file (.json with media)"></button>
+  <button id="bOpenFile" class="icon" title="Open project file"></button>
+  <span class="badge" id="saveBadge">…</span>
+  <div class="sp"></div>
+  <button id="bUndo" class="icon" title="Undo (Ctrl+Z)"></button>
+  <button id="bRedo" class="icon" title="Redo (Ctrl+Shift+Z)"></button>
+  <select id="aspect" title="Aspect ratio"><option>16:9</option><option>9:16</option><option>1:1</option><option>4:5</option><option>4:3</option><option>21:9</option></select>
+  <button id="bHelp" class="icon" title="Shortcuts & limitations"></button>
+  <button id="bExport" class="pri" title="Export video"></button>
+ </header>
+ <div id="main">
+  <aside id="left"><div id="tabs"></div><div id="leftBody"></div></aside>
+  <section id="center">
+   <div id="stageWrap"><div id="stage"><canvas id="pv"></canvas><canvas id="ov"></canvas><textarea id="txtEdit"></textarea></div>
+    <div id="welcome"><div class="card"><h2 style="margin:0">Start editing</h2><div class="muted">Import videos, photos and music. Files stay on your computer.</div><div class="drop" id="wDrop">Drop files here or click to import</div><div class="muted">Video · Image · Audio</div></div></div>
+   </div>
+   <div id="transport">
+    <button class="ghost icon" id="bStart" title="Go to start (Home)"></button>
+    <button class="ghost icon" id="bPrevF" title="Previous frame (←)"></button>
+    <button class="icon" id="bPlay" title="Play / Pause (Space)"></button>
+    <button class="ghost icon" id="bNextF" title="Next frame (→)"></button>
+    <button class="ghost icon" id="bEnd" title="Go to end (End)"></button>
+    <div id="tc"><b>00:00.00</b> / 00:00.00</div>
+    <div class="sp"></div>
+    <span class="muted">Audio</span><div id="meter"><i></i></div>
+    <button class="ghost icon" id="bFull" title="Fullscreen preview"></button>
+   </div>
+  </section>
+  <aside id="right"><div id="props"></div></aside>
+ </div>
+ <div id="tlbar">
+  <button class="ghost" id="bSplit" title="Split at playhead (S)"></button>
+  <button class="ghost" id="bDel" title="Delete (Del)"></button>
+  <button class="ghost" id="bDup" title="Duplicate (Ctrl+D)"></button>
+  <button class="ghost" id="bFreeze" title="Freeze frame at playhead"></button>
+  <button class="ghost" id="bExtract" title="Extract audio of selected video to an audio track"></button>
+  <span class="sep"></span>
+  <button class="ghost" id="bSnap" title="Snapping"></button>
+  <button class="ghost" id="bAddV" title="Add video/overlay track"></button>
+  <button class="ghost" id="bAddT" title="Add text track"></button>
+  <button class="ghost" id="bAddA" title="Add audio track"></button>
+  <div class="sp"></div>
+  <button class="ghost icon" id="bZo" title="Zoom out (-)"></button>
+  <input type="range" id="zoom" min="8" max="400" value="60" style="max-width:140px" title="Timeline zoom (Ctrl+wheel)">
+  <button class="ghost icon" id="bZi" title="Zoom in (+)"></button>
+ </div>
+ <div id="timeline"><div id="heads"></div><div id="tls"><div id="tlin"><div id="ruler"></div><div id="tracks"></div><div id="ph"></div><div id="snapline"></div></div></div></div>
+</div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toasts"></div>
+<div id="dragGhost">Drop to import</div>
+<input type="file" id="fileIn" multiple hidden accept="video/*,image/*,audio/*,.mkv,.mov,.m4a,.flac">
+<input type="file" id="projIn" hidden accept=".json,.ndsproj,application/json">
+<input type="file" id="srtIn" hidden accept=".srt,text/plain">
+<script>
