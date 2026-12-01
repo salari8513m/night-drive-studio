@@ -1,8 +1,14 @@
 # Night Drive Studio
 
+![Night Drive Studio editor](docs/screenshot.png)
+
 A CapCut-style video editor that runs entirely in the browser — no install, no server, no upload. Open `index.html` and edit.
 
 Built for short-form vertical content (Reels, Shorts, TikTok), with a focus on music-synced car edits: beat detection, cut-on-beat, speed ramps, impact effects and cinematic grades.
+
+## Live demo
+
+No install needed: download or clone the repo and open `index.html` in Chrome or Edge. To host it, enable **GitHub Pages** (Settings → Pages → Deploy from branch → `main` / root) and the editor will be live at `https://salari8513m.github.io/night-drive-studio/`.
 
 ## Features
 
@@ -68,6 +74,7 @@ src/d.js            preview, playback, timeline UI
 src/e.js            panels, properties, captions, SFX
 src/f.js            export, projects, help, init
 tools/              headless renderer and Playwright smoke tests
+docs/               screenshot
 examples/           example render plan
 ```
 
@@ -79,15 +86,29 @@ cat a.js b.js c.js d.js e.js f.js > all.js && node --check all.js
 (cat head.html all.js; echo '</script></body></html>') > ../index.html
 ```
 
+## Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| Space | Play / pause |
+| S | Split at playhead |
+| Ctrl+Z | Undo |
+| Ctrl+Y / Ctrl+Shift+Z | Redo |
+| Delete / Backspace | Delete selected clip (Shift: ripple delete) |
+| Ctrl+D | Duplicate selected clip |
+| M | Add marker |
+| ← / → | Previous / next frame (Shift: 1 s) |
+
+Press the **?** button in the editor for the full list.
+
 ## Known limits
 
 - Export records in real time with MediaRecorder; MP4 only where the browser's recorder supports H.264, otherwise WebM.
-- WebM files from MediaRecorder lack a duration header.
+- WebM exports get their duration patched in after recording; MediaRecorder writes no cue index, so seeking in very long WebM files can be slower.
 - In sandboxed iframes, IndexedDB and downloads may be blocked; the app falls back to session storage and project files.
 
 ## Roadmap
 
-- WebM duration fix
 - True cross-dissolve between overlapping clips on one track
 - Waveforms on video clips
 - FFmpeg.wasm export where SharedArrayBuffer is available

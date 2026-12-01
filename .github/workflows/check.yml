@@ -1,0 +1,22 @@
+name: check
+on:
+  push:
+  pull_request:
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: node --check on concatenated src
+        run: |
+          cd src
+          cat a.js b.js c.js d.js e.js f.js > /tmp/all.js
+          node --check /tmp/all.js
+      - name: index.html is up to date with src
+        run: |
+          cd src
+          (cat head.html /tmp/all.js; echo '</script></body></html>') > /tmp/index.html
+          cmp /tmp/index.html ../index.html
