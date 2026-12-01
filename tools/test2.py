@@ -7,7 +7,7 @@ async def main():
         logs=[]
         pg.on('pageerror', lambda e: logs.append(f'PAGEERROR: {e}'))
         pg.on('console', lambda m: m.type=='error' and logs.append(m.text))
-        await pg.goto('file:///workspace/work/editor/pub.html')
+        await pg.goto('file:///workspace/work/editor/editor.html')
         await pg.wait_for_timeout(1200)
         await pg.set_input_files('#fileIn', ['/workspace/work/editor/test.webm','/workspace/work/editor/test.wav'])
         await pg.wait_for_timeout(2500)

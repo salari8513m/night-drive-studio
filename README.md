@@ -10,36 +10,54 @@ Built for short-form vertical content (Reels, Shorts, TikTok), with a focus on m
 
 No install needed: download or clone the repo and open `index.html` in Chrome or Edge. To host it, enable **GitHub Pages** (Settings → Pages → Deploy from branch → `main` / root) and the editor will be live at `https://salari8513m.github.io/night-drive-studio/`.
 
+## What's new in v0.3.0
+
+- **59 GL Transitions** from the open [GL Transitions](https://github.com/gl-transitions/gl-transitions) collection (Cross Zoom, Whip Pan, Cube, Glitch Memories, Swirl, Warp Speed, Ripple…), rendered with WebGL in the preview, the export and the headless renderer — 90 cut transitions in total.
+- **Cleaner layout**: icon rail on the left, a main toolbar above the timeline (undo/redo, split, delete, duplicate, speed, freeze, copy/paste look, Auto beat edit, snap, zoom) with tooltips, and a properties panel with collapsible sections that only shows what applies to the selected clip.
+- **Auto beat edit**: one click finds the beats in your music and cuts the video clips on your track to them.
+- **Search, Favorites and Recent** in the Transitions, Effects and Filters panels; transitions are grouped (Basic, Motion, Wipes, 3D, Glitch, Distort, GL).
+- **Speed presets** (0.25×–4×) and ramp presets, **Apply transition to all cuts**, **copy / paste a clip's look**, **12 LUT-style color grades**, and **export presets** (Reel / Short 1080×1920, YouTube 1080p, Square, Instagram feed).
+
+![GL Cross Zoom transition rendered by the headless renderer](docs/gl-crosszoom.jpg)
+
 ## Features
 
 **Media & timeline**
 - Import video, images and audio (file picker or drag & drop)
 - Multi-track timeline: move, trim, split, duplicate, delete, ripple delete, close gaps
-- Zoom, snapping, markers (`M`), undo / redo
+- Main toolbar with the most used actions, zoom, fit-to-window, snapping, markers (`M`), undo / redo
+- Colour-coded tracks (video, text, audio), clear selected-clip highlight and playhead
 
 **Video tools**
 - Crop, transform (position, scale, rotation), flip, Fit with blurred background
-- Speed (0.1×–10×), reverse, freeze frame, **speed ramps** (hero, bullet, flash-in, montage…)
-- Adjustments (brightness, contrast, saturation, exposure…), masks, chroma key, blend modes
+- Speed presets (0.25×, 0.5×, 1×, 2×, 4×) and custom speed, reverse, freeze frame, **speed ramps** (montage, hero, bullet, flash-in, flash-out, jump cut)
+- Adjustments (brightness, contrast, saturation, exposure, blur), masks, chroma key, blend modes
 - Keyframes with easing
+- Copy / paste a clip's look (filter, grade, adjustments, effects) — `Alt+C` / `Alt+V`
 
 **Look**
-- 27 filters (Night drive, Teal & orange, Cyberpunk, Noir…)
+- 27 filters (Night drive, Teal & orange, Cyberpunk, Noir…) and 12 LUT-style color grades (Film print, Night city, Bleach, Cross process, Silver noir…)
 - 23 effects (flash, shake, RGB split, zoom blur, zoom pulse, echo, grain, vignette, letterbox…)
-- 30 cut transitions with real overlap (dissolve, whip pan, glitch, zoom, wipes, iris…)
+- **90 cut transitions** with real overlap: 31 built-in (dissolve, whip pan, glitch, zoom, wipes, iris…) plus 59 WebGL shaders from GL Transitions, with live preview tiles, search, groups, favorites and recent
+- Apply a transition to every cut in one click
 - In / out animations, stickers
 
 **Text & audio**
-- Text with fonts, outline, shadow and animations; captions and SRT import
+- Text with fonts, outline, shadow and animations; captions and SRT import/export
 - Volume, fades, waveforms, sound effects
-- **Beat detection**: mark beats, cut on beats, align cuts to beats
+- **Beat detection**: Auto beat edit, mark beats, cut on beats, align cuts to beats
 
 **Preview & export**
 - Live preview, fullscreen, aspect ratios (9:16, 16:9, 1:1, 4:5…)
-- Export MP4 / WebM, 480p–4K, 24 / 30 / 60 fps (Canvas + Web Audio + MediaRecorder)
+- Export presets (Reel / Short, YouTube 1080p, Square, Instagram feed), MP4 / WebM, 480p–4K, 24 / 30 / 60 fps (Canvas + Web Audio + MediaRecorder)
 
 **Projects**
 - Autosave, open, rename, duplicate, delete; project file import/export
+
+**Mobile**
+- Under 768px wide the panels stack, text stays at least 12px and every tap target is at least 44px.
+
+<img src="docs/mobile.png" alt="Night Drive Studio on a phone" width="260">
 
 ## Quick start
 
@@ -73,7 +91,7 @@ src/c.js            render engine + audio engine
 src/d.js            preview, playback, timeline UI
 src/e.js            panels, properties, captions, SFX
 src/f.js            export, projects, help, init
-tools/              headless renderer and Playwright smoke tests
+tools/              headless renderer, Playwright tests (test.py … test5.py), build_glt.py
 docs/               screenshot
 examples/           example render plan
 ```
@@ -86,6 +104,15 @@ cat a.js b.js c.js d.js e.js f.js > all.js && node --check all.js
 (cat head.html all.js; echo '</script></body></html>') > ../index.html
 ```
 
+The GL Transitions shaders live in `src/c.js` between the `/* GLT-BEGIN */` and `/* GLT-END */` markers. To change the curated set, edit the list in `tools/build_glt.py` and regenerate from the npm package:
+
+```bash
+npm pack gl-transitions && tar xzf gl-transitions-*.tgz
+python3 tools/build_glt.py package src/c.js
+```
+
+In a render plan, use a GL transition with `"xt": "gl:CrossZoom"` (any name from the list), e.g. `{"file": "footage/c2.mp4", "start": 1, "end": 2, "xt": "gl:WhipPan", "xtDur": 0.5}`.
+
 ## Keyboard shortcuts
 
 | Key | Action |
@@ -97,6 +124,7 @@ cat a.js b.js c.js d.js e.js f.js > all.js && node --check all.js
 | Delete / Backspace | Delete selected clip (Shift: ripple delete) |
 | Ctrl+D | Duplicate selected clip |
 | M | Add marker |
+| Alt+C / Alt+V | Copy / paste a clip's look |
 | ← / → | Previous / next frame (Shift: 1 s) |
 
 Press the **?** button in the editor for the full list.
@@ -106,6 +134,7 @@ Press the **?** button in the editor for the full list.
 - Export records in real time with MediaRecorder; MP4 only where the browser's recorder supports H.264, otherwise WebM.
 - WebM exports get their duration patched in after recording; MediaRecorder writes no cue index, so seeking in very long WebM files can be slower.
 - In sandboxed iframes, IndexedDB and downloads may be blocked; the app falls back to session storage and project files.
+- GL transitions need WebGL (WebGL 2, or WebGL 1 as a fallback); without it they render as a dissolve.
 
 ## Roadmap
 
@@ -113,6 +142,10 @@ Press the **?** button in the editor for the full list.
 - Waveforms on video clips
 - FFmpeg.wasm export where SharedArrayBuffer is available
 
+## Credits
+
+- **[GL Transitions](https://github.com/gl-transitions/gl-transitions)** ([gl-transitions.com](https://gl-transitions.com)) — 59 transition shaders are bundled from the `gl-transitions` npm package (3.5.0, GLSL ES 3.00 sources). MIT License, © 2017-present gl-transitions contributors; each shader keeps its author in the source data. Only MIT-licensed transitions that need no extra textures are included. Full text in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
+
 ## License
 
-MIT © Thomas Akoto
+MIT © Thomas Akoto (the editor). Third-party code keeps its own license; see [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).

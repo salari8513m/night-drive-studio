@@ -1,0 +1,92 @@
+Night Drive Studio bundles third-party code under the licenses below.
+
+================================================================================
+GL Transitions
+https://github.com/gl-transitions/gl-transitions  (https://gl-transitions.com)
+Source: npm package gl-transitions@3.5.0, GLSL ES 3.00 shader sources
+Used in: src/c.js (between /* GLT-BEGIN */ and /* GLT-END */) and index.html
+
+59 transitions are included, all marked "License: MIT" by their authors and
+needing no extra textures:
+  - Dreamy (Basic) by mikolalysenko
+  - DreamyZoom (Basic) by Zeh Fernando
+  - ColorPhase (Basic) by gre
+  - Overexposure (Basic) by Ben Zhang
+  - FlashFade (Basic) by gre
+  - BloomDissolve (Basic) by gre
+  - BokehDissolve (Basic) by gre
+  - PerlinDissolve (Basic) by Rich Harris
+  - LuminanceMelt (Basic) by 0gust1
+  - FilmBurn (Basic) by Anastasia Dunbar
+  - CrossZoom (Motion) by rectalogic
+  - SimpleZoom (Motion) by 0gust1
+  - ZoomInCircles (Motion) by dycm8009
+  - Directional (Motion) by Gaëtan Renaudeau
+  - DirectionalWarp (Motion) by pschroen
+  - WhipPan (Motion) by gre
+  - WhipSpin (Motion) by gre
+  - SpeedLines (Motion) by gre
+  - WarpSpeed (Motion) by gre
+  - Swirl (Motion) by Sergey Kosarevsky
+  - RotateScaleFade (Motion) by Fernando Kuteken
+  - CameraShake (Motion) by gre
+  - DirectionalWipe (Wipes) by gre
+  - WindowSlices (Wipes) by gre
+  - WindowBlinds (Wipes) by Fabien Benetou
+  - RadialWipe (Wipes) by Xaychru
+  - CircleOpen (Wipes) by gre
+  - HeartWipe (Wipes) by gre
+  - StarWipe (Wipes) by Ben Lucas
+  - PolkaDotsCurtain (Wipes) by bobylito
+  - Wind (Wipes) by gre
+  - RandomSquares (Wipes) by gre
+  - LightWipe (Wipes) by gre
+  - Cube (3D) by gre
+  - GridFlip (3D) by TimDonselaar
+  - SimpleFlip (3D) by nwoeanhinnogaehr
+  - BookFlip (3D) by hong
+  - Fold (3D) by nwoeanhinnogaehr
+  - Accordion (3D) by gre
+  - Sphere (3D) by gre
+  - Swap (3D) by gre
+  - Doorway (3D) by gre
+  - GlitchDisplace (Glitch) by Matt DesLauriers
+  - GlitchMemories (Glitch) by Gunnar Roth
+  - GlitchBands (Glitch) by Yoni Maltsman @friendlyspinach
+  - StripDatamoshGlitch (Glitch) by bread
+  - TvStatic (Glitch) by Brandon Anzaldi
+  - VhsTracking (Glitch) by gre
+  - BadBytes (Glitch) by gre
+  - Anaglyph (Glitch) by gre
+  - Ripple (Distort) by gre
+  - WaterDrop (Distort) by Paweł Płóciennik
+  - Kaleidoscope (Distort) by nwoeanhinnogaehr
+  - Mosaic (Distort) by Xaychru
+  - Pixelize (Distort) by gre
+  - Hexagonalize (Distort) by Fernando Kuteken
+  - FlyEye (Distort) by gre
+  - CrossWarp (Distort) by Eke Péter <peterekepeter@gmail.com>
+  - Morph (Distort) by paniq
+================================================================================
+
+MIT License
+
+Copyright (c) 2017-present gl-transitions contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
