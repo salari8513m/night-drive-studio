@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.5.1 — 2026-12-02
+
+**AI assistant with free keys (Google Gemini, Groq)**
+- **Provider presets** in AI tab → Provider settings: Google Gemini (`https://generativelanguage.googleapis.com/v1beta/openai`, `gemini-3-flash-preview`), Groq (`https://api.groq.com/openai/v1`, `openai/gpt-oss-120b`), OpenAI, OpenRouter, Ollama and LM Studio; Gemini and Groq link to their free key pages. Free AI Studio and Groq keys work.
+- Tested end to end against the real APIs with a 5-clip GT86 project and a phonk track: `gemini-3-flash-preview`, `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b` and `gemini-3.5-flash-lite` all return applicable plans.
+- **Request:** the user message now includes `music` (main music clip, beat times and the strongest drops in timeline seconds). The system prompt has a reel recipe (aspect → one `autoBeatEdit` with `dur`/`maxCut` → ramps on the original ids → transitions on drops → grade → title) and the `all: true` rule.
+- **Robust replies:** JSON in markdown fences, after `<think>` blocks or prose, trailing commas, nested `plan`/`edits` arrays, OpenAI tool-call shape; action-name aliases and case/format-insensitive matching (shown as “from …”); flattened, string or snake_case args; `clipId: "all"` → `all: true`; `clipIds`/array `clipId` on single-clip actions expands to one action per clip. JSON-mode rejection (`json_validate_failed`, `response_format` unsupported) retries without it (and uses Groq's `failed_generation` when present); 429/502/503 retried twice (honours `Retry-After` ≤ 20 s); a reply without usable JSON gets one repair round.
+- **Partial apply:** if action *N* fails, nothing changes, that action is unchecked and shows the error; Apply again applies the rest.
+- **Actions:** `autoBeatEdit` gains `dur` (lay clips back-to-back at about dur/N each, trim music and other clips to the length, music fade-out) and `maxCut` (split long clips on beats, spreading the parts over the source as jump cuts) and returns `clipIds`. `setTransition` gains `at` (time or times → nearest cuts) and `drops: true` (cuts nearest the music drops). `setGrade` accepts display names (“Night city”) and a filter name passed as a grade. `addText`: an explicit `dur` now wins over the template's.
+- `tools/test8.py` (24 checks, mocked provider). `NDS.version` is `"0.5.1"`.
+
 ## v0.5.0 — 2026-12-02
 
 **On-device AI (free, no API key)** — a new section at the top of the AI tab, above the OpenAI-compatible provider settings.

@@ -34,7 +34,7 @@ Open the browser console on the editor page to try it: `NDS.api.listActions()` p
 | `history()` | last 50 `{action, args, t}` | Useful as context for an assistant. |
 | `undo()` / `redo()` | | Same as Ctrl+Z / Ctrl+Shift+Z. |
 
-Other globals on `window.NDS`: `version` (`"0.5.0"`), `ai` (on-device AI, see below), `registerPlugin()`, `unregisterPlugin()`, `plugins()`, `on(event, fn)` (events: `action`, `change`, `plugins`; returns an unsubscribe function), and the headless-render helpers `frameAt(t, W, H, quality)`, `mixWav(duration)`, `dims(short)`, `duration()` used by `tools/render_reel.py`.
+Other globals on `window.NDS`: `version` (`"0.5.1"`), `ai` (on-device AI, see below), `registerPlugin()`, `unregisterPlugin()`, `plugins()`, `on(event, fn)` (events: `action`, `change`, `plugins`; returns an unsubscribe function), and the headless-render helpers `frameAt(t, W, H, quality)`, `mixWav(duration)`, `dims(short)`, `duration()` used by `tools/render_reel.py`.
 
 ### Referring to results of earlier actions
 
@@ -66,9 +66,9 @@ Inside `applyPlan`, a string argument of the form `"$N.key"` or `"$N.key[i]"` is
 | `setSpeed` | `clipId`, `speed` (0.05–16) | `{dur}` |
 | `setRamp` | `clipId`, `ramp`: `none, montage, hero, bullet, flashIn, flashOut, jump` | |
 | `addEffect` / `removeEffect` | `clipId*`, `effect`, `amount?` (0–1) | `{count}` |
-| `setTransition` | `clipId` or `all:true` (+`trackId?`), `type`, `dur?`, `kind`: `cut` (default, from the previous clip), `in`, `out` | `{count}` |
+| `setTransition` | `clipId` or `all:true` (+`trackId?`), or `at` (time or [times]: the cuts nearest them), or `drops:true` (the cuts nearest the music drops); `type`, `dur?`, `kind`: `cut` (default, from the previous clip), `in`, `out` | `{count}` (`clipIds` with `at`/`drops`) |
 | `addText` | `text?`, `start?`, `dur?`, `template?`, `props?` (any text property) | `{clipId}` |
-| `setGrade` | `clipId*`, `filter?`, `filterAmount?`, `grade?`, `amount?`, `bright?`, `contrast?`, `sat?`, `exposure?` | `{count}` |
+| `setGrade` | `clipId*`, `filter?`, `filterAmount?`, `grade?`, `amount?`, `bright?`, `contrast?`, `sat?`, `exposure?` (names match case-insensitively, display names like `Night city` work) | `{count}` |
 | `setProps` | `clipId`, `props`: `{path: value}` e.g. `{"scale":1.2,"mask.type":"ellipse","volume":0.5}` | `{notes}` |
 | `setKeyframe` | `clipId`, `prop` (`x, y, scale, rot, opacity`), `time` (clip-local s), `value`, `ease?` | |
 | `clearKeyframes` | `clipId`, `prop?` | |
@@ -81,7 +81,7 @@ Inside `applyPlan`, a string argument of the form `"$N.key"` or `"$N.key[i]"` is
 
 | Action | Arguments | What it does |
 |---|---|---|
-| `autoBeatEdit` | `trackId?`, `sens?`, `minCut?` | Finds beats in the music; one clip is split on the beats, several clips get their cuts snapped to beats. Also re-times template slots. |
+| `autoBeatEdit` | `trackId?`, `sens?`, `minCut?`, `dur?`, `maxCut?` | Finds beats in the music; one clip is split on the beats, several clips get their cuts snapped to beats. Also re-times template slots. `dur`: make the edit that long (clips back-to-back at about dur/N each, music and other clips trimmed to the end, music fade-out). `maxCut`: split clips longer than this on beats, spreading the parts over the source (jump cuts). Returns `{beats, cuts, clipIds, dur}`. |
 | `detectScenes` | `clipId`, `threshold?` (0–1, default 0.3), `minLen?` (default 0.6 s), `split?` (default true) | Splits a video at shot changes (luma + histogram difference, refined to the frame). Returns `{cuts, clipIds}`. |
 | `removeSilence` | `clipId`, `threshold?` (dBFS, default −40), `minSilence?` (0.4 s), `pad?` (0.08 s) | Cuts quiet parts out of a clip with speech and closes the gaps (later clips on the track move up). Returns `{removed, clipIds}`. |
 | `autoReframe` | `clipId*`, `aspect?` (default `9:16`), `mode?` (`track` / `center`), `smooth?`, `setAspect?` | Cover-fits clips and keyframes the crop centre (`x`) to follow motion and brightness. The keys are normal keyframes you can edit; the clip panel also has a keyframable **Crop centre** slider. |
@@ -171,11 +171,21 @@ When a timeline is applied, missing fields get their defaults, ids are kept, tra
 
 The **AI** tab (sparkle icon, or the **AI** button in the top bar) is a thin client for any OpenAI-compatible `/chat/completions` endpoint:
 
-1. Under **Provider settings** enter a base URL (default `https://api.openai.com/v1`), a model (default `gpt-4o-mini`) and an API key. Without a key the tab shows a "Connect an AI provider" hint and the Ask button is disabled.
-2. Type an instruction. The editor sends the system prompt (the action list from `listActions({ai:true})` plus rules), and a user message containing `{instruction, playhead, selectedClipId, timeline}` where `timeline` is `getTimeline()`. Media files are never sent.
-3. The model must answer `{"summary": "…", "actions": [{"action": "…", "args": {…}}]}` (JSON mode is on by default; turn it off for providers that reject `response_format`).
+1. Under **Provider settings** pick a **Provider** preset or enter a base URL (default `https://api.openai.com/v1`), a model (default `gpt-4o-mini`) and an API key. Without a key the tab shows a "Connect an AI provider" hint and the Ask button is disabled.
+
+   | Preset | Base URL | Model | Key |
+   |---|---|---|---|
+   | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-3-flash-preview` | free, [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+   | Groq | `https://api.groq.com/openai/v1` | `openai/gpt-oss-120b` | free, [console.groq.com/keys](https://console.groq.com/keys) |
+   | OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` | paid |
+   | OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-4o-mini` | |
+   | Ollama / LM Studio | `http://localhost:11434/v1` / `http://localhost:1234/v1` | local | none |
+
+   Free Gemini (AI Studio) and Groq keys work. If a Gemini model answers "high demand" (503), the editor retries twice; try another flash model if it persists.
+2. Type an instruction. The editor sends the system prompt (the action list from `listActions({ai:true})` plus rules and a reel recipe), and a user message containing `{instruction, playhead, selectedClipId, timeline, music}` where `timeline` is `getTimeline()` and `music` is `{clipId, start, end, beats:[…], drops:[…]}` (timeline seconds, or null without music). Media files are never sent.
+3. The model should answer `{"summary": "…", "actions": [{"action": "…", "args": {…}}]}` (JSON mode is on by default; if the provider rejects `response_format` or fails JSON validation, the request is retried without it). Replies are parsed tolerantly: markdown fences, `<think>` blocks, prose around the JSON, trailing commas, nested `plan`/`edits` arrays, near-miss action names (`addTransition` → `setTransition`, shown as "from …"), flattened or snake_case args, `clipId: "all"`. A reply with no usable JSON gets one repair request. 429/502/503 are retried twice.
 4. The proposed actions are listed with checkboxes. Unknown actions and `export` are flagged and can't be applied. Nothing changes until you press **Apply**.
-5. Apply runs the checked actions with `applyPlan` (one undo step, all-or-nothing). **Undo AI edit** (or Ctrl+Z) reverts it.
+5. Apply runs the checked actions with `applyPlan` (one undo step, all-or-nothing). If an action fails, nothing changes; that action is unchecked with its error and **Apply** again runs the rest. **Undo AI edit** (or Ctrl+Z) reverts it.
 
 **Key handling:** the key is stored only in this browser (`localStorage`, or `sessionStorage` when "Remember key on this device" is off), separately from the provider settings. It is never written to the project, the timeline JSON, project files, exports, the undo history or the console, and provider error messages are scrubbed of it. Remove key deletes it.
 

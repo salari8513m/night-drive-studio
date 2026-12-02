@@ -10,7 +10,23 @@ Built for short-form vertical content (Reels, Shorts, TikTok), with a focus on m
 
 No install needed: download or clone the repo and open `index.html` in Chrome or Edge. To host it, enable **GitHub Pages** (Settings → Pages → Deploy from branch → `main` / root) and the editor will be live at `https://salari8513m.github.io/night-drive-studio/`.
 
-## What's new in v0.5.0 — free on-device AI
+## What's new in v0.5.1 — free AI keys (Gemini, Groq)
+
+The AI assistant now works well with **free** keys. Under **AI tab → Provider settings → Provider** pick a preset and the base URL and model are filled in:
+
+| Preset | Base URL | Default model | Free key |
+|---|---|---|---|
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-3-flash-preview` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+| Groq | `https://api.groq.com/openai/v1` | `openai/gpt-oss-120b` | [console.groq.com/keys](https://console.groq.com/keys) |
+| OpenAI, OpenRouter, Ollama, LM Studio | prefilled | prefilled | — |
+
+**Free Gemini (Google AI Studio) and Groq keys work**: tested end to end with a real reel prompt (“make a 15 second 9:16 car reel, cut on the beats, speed ramp the drift shots, GL transitions on the drops, Night city grade, glitch title GT86”) on `gemini-3-flash-preview`, `openai/gpt-oss-120b`, `openai/gpt-oss-20b` and `qwen/qwen3.8-27b`.
+
+- The assistant also gets the music's **beat times and drops**; `autoBeatEdit` takes a target length (`dur`) and `maxCut` (fast beat cuts, jump-cutting through each clip), and `setTransition` can target the cuts nearest the drops (`drops: true`) or given times (`at`).
+- Tolerant of smaller models: JSON inside markdown fences or `<think>` blocks, near-miss action names (`addTransition`, `set_aspect_ratio`…), flattened or snake_case args, `clipId: "all"`, grade names like “Night city”. If JSON mode is rejected (e.g. Groq `json_validate_failed`) it retries without it; rate limits and “high demand” (429/503) are retried; a reply with no usable JSON gets one repair round.
+- If one proposed action fails, nothing changes, that action is unchecked with its error, and **Apply** again applies the rest.
+
+## v0.5.0 — free on-device AI
 
 The **AI tab** now opens with **On-device AI (free, no key)**: models run in your browser with [Transformers.js](https://github.com/huggingface/transformers.js) (WebGPU when available, WASM otherwise, inside a Web Worker). Each model downloads once from Hugging Face and is cached by the browser; your media never leaves your computer.
 
@@ -71,7 +87,7 @@ v0.3.0 added 59 GL Transitions, the new layout, Auto beat edit, LUT grades and e
 **AI & automation**
 - `NDS.api`: JSON actions for every edit, `getTimeline()` / `applyPlan()`, one undo step per action or plan ([docs/API.md](docs/API.md))
 - **On-device AI (free, no key):** Whisper auto captions (English / Persian / auto, word timings, SRT) and AI background removal (remove / blur / colour) with Transformers.js — WebGPU or WASM, in a Web Worker, models cached by the browser
-- AI tab for any OpenAI-compatible provider: prompt → proposed actions → confirm → apply → undo
+- AI tab for any OpenAI-compatible provider (presets for Google Gemini and Groq — free keys work — plus OpenAI, OpenRouter, Ollama, LM Studio): prompt → proposed actions → confirm → apply → undo
 - Plugin hook `NDS.registerPlugin({id, name, panel, actions})` ([docs/ROADMAP.md](docs/ROADMAP.md))
 
 **Mobile**
@@ -113,7 +129,7 @@ src/e.js            panels, properties, captions, SFX
 src/f.js            export, projects, help, init, headless render helpers (NDS.frameAt / mixWav)
 src/g.js            smart tools (scenes, silence, reframe), templates, Smart menu
 src/h.js            NDS.api command layer, timeline JSON, AI assistant, plugins, on-device AI (Transformers.js worker, Whisper captions, background removal)
-tools/              headless renderer, build.sh, Playwright tests (test.py … test7.py, test7_real.py), make_test_assets.sh, build_glt.py
+tools/              headless renderers (render_reel.py from a plan, render_timeline.py from timeline JSON), build.sh, Playwright tests (test.py … test8.py, test7_real.py), make_test_assets.sh, build_glt.py
 docs/               API.md, ROADMAP.md, screenshots
 examples/           example render plan
 ```
@@ -195,6 +211,7 @@ The full action list, the timeline JSON schema, the AI assistant protocol and th
 
 The Playwright tests in `tools/` expect the editor and test media in `/workspace/work/editor/` (set `NDS_ED` to test another build with `test6.py` / `test7.py`). `tools/make_test_assets.sh` generates the synthetic clips with ffmpeg and espeak-ng (shot changes, speech with pauses, a moving subject, a music tone, English and Persian speech, a portrait clip).
 
+- `test8.py` — AI assistant robustness with a mocked provider (no network): tolerant parsing, aliases, JSON-mode fallback, 429 retry, partial apply, Gemini / Groq presets, `autoBeatEdit` dur / maxCut, transitions on drops.
 - `test7.py` — on-device AI with mocked models (no network): AI tab section, actions, captions preview / confirm / undo, Persian, SRT, cancel, background removal in preview and export.
 - `test7_real.py asr | fa | tiny | cancel | seg | ormbg` — runs the real Whisper / MODNet / ORMBG models in headless Chromium (needs network; uses a persistent profile so models are cached between runs).
 

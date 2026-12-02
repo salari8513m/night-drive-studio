@@ -37,7 +37,7 @@ async def main():
         # ---- API surface ----
         info = await pg.evaluate("()=>({v:NDS.version,ai:typeof NDS.ai,acts:NDS.api.listActions().map(a=>a.name),aiacts:NDS.api.listActions({ai:true}).map(a=>a.name),m:[typeof NDS.api.autoCaptions,typeof NDS.api.removeBackground,typeof NDS.api.transcribe],sp:aiSystemPrompt()})")
         need = ['transcribe', 'addCaptions', 'autoCaptions', 'exportSRT', 'removeBackground']
-        check('NDS.version 0.5.0 + NDS.ai', info['v'] == '0.5.0' and info['ai'] == 'object')
+        check('NDS.version >= 0.5.0 + NDS.ai', tuple(map(int, info['v'].split('.'))) >= (0, 5, 0) and info['ai'] == 'object', info['v'])
         check('on-device AI actions registered', all(a in info['acts'] for a in need) and all(x == 'function' for x in info['m']), [a for a in need if a not in info['acts']])
         check('assistant may use autoCaptions / removeBackground / addCaptions, not transcribe / exportSRT',
               all(a in info['aiacts'] for a in ['autoCaptions', 'removeBackground', 'addCaptions']) and 'transcribe' not in info['aiacts'] and 'exportSRT' not in info['aiacts'] and 'autoCaptions(' in info['sp'])
