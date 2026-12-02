@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.7.0 — 2026-12-02
+
+**Smarter AI editing: self-review, music sections, energy-paced cuts, best moments, beat hits**
+- **Self-review pass** (AI tab → “AI reviews its edit”, default on for vision models, 1 or 2 rounds): after Apply, 8 frames of the applied edit are rendered with `NDS.frameAt` (216 px wide, JPEG 0.7) at the hook (0.2 s, 0.9 s), just after the first drop and other drops, the middle of ramped clips, the title and after cuts, each labelled with time, clip, media, source time, ramp, music section and text. They go to the model with the instruction, the applied plan, the base timeline, the result (pieces, texts, hits) and the music analysis in REVIEW MODE (checklist: hook, strongest shot on the first drop, no static / empty pieces, pace follows the music, transitions only at section changes, title, grade, duration). The reply `{ok, critique, changes[], actions[]}` replaces the applied edit with the corrected plan (invalid actions skipped; if it fails, the previous version is re-applied). The result box shows “AI reviewed its edit … and changed:” with the list, or “no changes needed”. Still one undo step. Skipped for text-only models and when vision is off.
+- **Music understanding:** `music` in the AI request gains an energy curve (0.5 s steps, 0–1, computed over the whole file so trimming doesn't change it), `sections` (intro / build / drop / high / break / outro with energy and a suggested cut range; drop sections snapped to detected drops) and `firstDrop` (first drop section after calmer music, ≥ 2 s in).
+- **`autoBeatEdit`:** `pace: "music"` (maxCut = cut length on drops; intro ×2, build ×1.4, high ×1.25, break ×1.8, outro ×2), `onDrop: clipId` (held whole, starts exactly on the first drop; pieces before it end there, later cuts re-snapped to beats), `peaks` (default on with AI clip notes: in-points at analysed best moments / measured motion peaks, static stretches avoided, no overlapping moments of one media). Pieces are now split evenly on the nearest beats instead of max length + leftover; returns `drop` and `trimmed`.
+- **Beat hits:** new actions `addHits` (`flash`, `zoom`, `shake`, `rgb`, `glitch` at `at` times, `drops` or `firstDrop`, snapped to cuts, max 16) and `clearHits`; stored as `hits` in the project / timeline JSON and drawn after the tracks in preview, `frameAt` and export.
+- **`setTransition`** `sections: true`: the cuts within 1 s of a music section change.
+- **Prompt:** music sections / energy in the input description, new rules (pace follows energy, strongest action shot on the first drop with `onDrop`, best-moment trimming, leave static clips out, transitions only on section changes, hits sparingly), updated example, rewritten Car / phonk preset.
+- **`arrangeClips` cover-fits** clips whose orientation differs from the project (16:9 footage in a 9:16 reel fills the frame instead of showing black bars); `fit: "keep"` opts out.
+- Plans that pass a **media id where a clip id is expected** (`clipId`, `clipIds`, `hold`, `onDrop`, `arrangeClips` order) are mapped to that media's clip (a repeated media in `arrangeClips` becomes another moment) instead of failing.
+- 429/5xx retried up to three times (2, 5, 9 s), but not when the provider says a daily quota is used up. `NDS.ai.assistant`: `review()`, `reviewTimes(n)`, `music()`, `sections()`; event `ai-review`. `NDS.version` is `"0.7.0"`.
+- Real-API run (`tools/ai_v7_test.py`, 9 Pexels clips, Brazilian phonk): `gemini-3-flash-preview` returned 503 “high demand” and then its free-tier daily limit (20 requests/day), so the end-to-end run used `gemini-3.5-flash-lite` (analysis 27 frames → edit → 1 review round with 8 frames; the review re-targeted two speed ramps the first plan had put on the wrong pieces and lengthened the drop cuts).
+- `tools/test10.py` (31 checks, mocked provider, no network); `tools/test9.py` now waits for the async apply and turns the review off.
+
 ## v0.6.0 — 2026-12-02
 
 **The AI assistant can see the clips**

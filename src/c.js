@@ -189,7 +189,16 @@ function drawClipTo(key,c,t,W,H,opt){const cv=layer(key,W,H),x=cv.getContext('2d
 function renderFrame(ctx,t,W,H,opt){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none';ctx.fillStyle=P.bg||'#000';ctx.fillRect(0,0,W,H);const X=xtInfo();
  for(let i=P.tracks.length-1;i>=0;i--){const tr=P.tracks[i];if(tr.type==='audio'||tr.hidden)continue;const done=new Set();
   for(const pr of X.pairs){if(pr.B.trackId!==tr.id||t<pr.s||t>=pr.e)continue;done.add(pr.A.id);done.add(pr.B.id);try{const A=drawClipTo('XA',pr.A,t,W,H,opt),B=drawClipTo('XB',pr.B,t,W,H,opt);xcomp(ctx,A,B,(t-pr.s)/pr.d,pr.type,W,H)}catch(e){console.warn('xfade',e)}}
-  const cs=P.clips.filter(c=>c.trackId===tr.id&&!done.has(c.id)&&t>=c.start&&t<c.start+c.dur).sort((a,b)=>a.start-b.start);for(const c of cs){try{drawClip(ctx,c,t,W,H,opt)}catch(e){console.warn('draw',e)}}}ctx.restore()}
+  const cs=P.clips.filter(c=>c.trackId===tr.id&&!done.has(c.id)&&t>=c.start&&t<c.start+c.dur).sort((a,b)=>a.start-b.start);for(const c of cs){try{drawClip(ctx,c,t,W,H,opt)}catch(e){console.warn('draw',e)}}}ctx.restore();if(P.hits&&P.hits.length&&!(opt&&opt.noHits))try{applyHits(ctx,t,W,H)}catch(e){console.warn('hits',e)}}
+/* v0.7 beat hits: whole-frame flash / zoom punch / shake / RGB split / slice glitch with a fast decay */
+function applyHits(ctx,t,W,H){let z=0,sh=0,rg=0,fl=0,gl=0;for(const h of P.hits){const d=t-h.t,D=h.dur||.35;if(d<0||d>D)continue;const k=1-d/D,e=k*k,a=h.amount==null?.6:h.amount;
+  if(h.fx==='zoom')z=Math.max(z,a*.14*e);else if(h.fx==='shake')sh=Math.max(sh,a*k);else if(h.fx==='rgb')rg=Math.max(rg,a*k);else if(h.fx==='flash')fl=Math.max(fl,a*e);else if(h.fx==='glitch')gl=Math.max(gl,a*k)}
+ if(!(z||sh||rg||fl||gl))return;const cvs=ctx.canvas;const cp=()=>{const L=layer('HIT',W,H),x=L.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.filter='none';x.globalCompositeOperation='copy';x.drawImage(cvs,0,0,W,H,0,0,W,H);x.globalCompositeOperation='source-over';return L};
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.filter='none';ctx.globalCompositeOperation='source-over';const f=Math.floor(t*30);
+ if(z||sh){const L=cp(),s=1+z+sh*.07,dx=sh?(rnd(f)-.5)*.06*W*sh:0,dy=sh?(rnd(f+7)-.5)*.06*H*sh:0,r=sh?(rnd(f+3)-.5)*.06*sh:0;ctx.translate(W/2+dx,H/2+dy);ctx.rotate(r);ctx.scale(s,s);ctx.drawImage(L,-W/2,-H/2,W,H);ctx.setTransform(1,0,0,1,0,0)}
+ if(rg>.02){const L=cp(),o=rgbSplit(L,W,H,Math.round(W*.018*rg),Math.round(H*.004*rg));ctx.globalCompositeOperation='copy';ctx.drawImage(o,0,0);ctx.globalCompositeOperation='source-over'}
+ if(gl>.02){const L=cp(),n=6;for(let i=0;i<n;i++){if(rnd(f*13+i)>.55)continue;const y=Math.floor(rnd(f*7+i)*H),hh=Math.max(2,Math.floor(H*(.02+rnd(f*5+i)*.07))),dx=(rnd(f*3+i)-.5)*W*.12*gl;ctx.drawImage(L,0,y,W,hh,dx,y,W,hh)}}
+ if(fl>.01){ctx.globalAlpha=clamp(fl,0,1);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}ctx.restore()}
 
 /* ===== Audio engine (preview + export share it) ===== */
 const isMusic=c=>c.type==='audio'&&c.role!=='voice'&&c.role!=='sfx';

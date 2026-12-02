@@ -10,7 +10,18 @@ Built for short-form vertical content (Reels, Shorts, TikTok), with a focus on m
 
 No install needed: download or clone the repo and open `index.html` in Chrome or Edge. To host it, enable **GitHub Pages** (Settings → Pages → Deploy from branch → `main` / root) and the editor will be live at `https://salari8513m.github.io/night-drive-studio/`.
 
-## What's new in v0.6.0 — the AI can see your clips
+## What's new in v0.7.0 — a smarter AI editor
+
+- **The AI reviews its own edit.** After you apply an AI edit, the editor renders 8 small frames of the result (first second, each drop, cuts, ramps, title) with the export engine and shows them to the model together with its plan. It critiques what it sees and returns a corrected plan, which replaces the first one — **“AI reviewed its edit”** lists the changes. 1 or 2 rounds, on by default for vision models, one checkbox to turn it off; the whole AI edit stays a single undo step.
+- **It understands the music.** The model now gets an energy curve (every 0.5 s) and sections — intro / build / drop / high / break / outro — with a suggested cut length for each, plus the **first real drop** (not the song's first hit).
+- **Cuts follow the energy.** `autoBeatEdit` `pace: "music"`: slower cuts in the intro and build, the fastest on drops. `onDrop`: the strongest action shot starts **exactly on the first drop**.
+- **Every piece shows its peak.** Best-moment trimming (`peaks`, on when the AI has analysed the clips) moves each piece's in-point to the analysed best moment / measured motion peak and skips static stretches; pieces of one clip never repeat the same moment.
+- **Beat hits.** New `addHits`: white flash, zoom punch, camera shake, RGB split or slice glitch at exact moments (the first drop, big hits), used sparingly; they render in the preview and the export. GL transitions can target **section changes** (`setTransition` `sections: true`).
+- The Car / phonk preset and the system prompt use all of this (hook ≠ drop shot, hero on the drop, pace by section, transitions only on section changes, hits sparingly, leave static shots out).
+
+Tested against the real Gemini API (native `generateContent`) with 9 Pexels clips — night drifts with smoke, a rolling shot, a night POV drive, a GT86 wheel close-up — and a Brazilian phonk track (`tools/ai_v7_test.py`): in that run the review pass caught speed ramps that had landed on the wrong pieces and moved them onto the drift shots. Also new: 16:9 footage in a 9:16 reel is cover-fitted by `arrangeClips` (no black bars), and plans that use media ids where clip ids belong are mapped instead of failing. Offline tests: `tools/test10.py`.
+
+## v0.6.0 — the AI can see your clips
 
 Until now the assistant only saw the timeline JSON, clip names and the music's beats. Now, with **Let AI see the clips** (AI tab; on by default for Gemini and other vision models), it looks at the footage:
 

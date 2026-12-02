@@ -48,7 +48,7 @@ async def main():
         vids = await pg.evaluate("()=>P.clips.filter(c=>c.type==='video').sort((a,b)=>a.start-b.start).map(c=>({id:c.id,mediaId:c.mediaId}))")
         check('3 videos + music imported', len(med) == 3 and len(vids) == 3, med)
         info = await pg.evaluate("()=>({v:NDS.version,acts:NDS.api.listActions({ai:true}).map(a=>a.name),st:NDS.ai.assistant.styles()})")
-        check('NDS.version 0.6.0, arrangeClips offered to AI, style presets', info['v'] == '0.6.0' and 'arrangeClips' in info['acts'] and set(info['st']) >= {'car', 'cinematic', 'vlog', 'sport', 'none'}, info)
+        check('NDS.version >= 0.6.0, arrangeClips offered to AI, style presets', tuple(map(int, info['v'].split('.'))) >= (0, 6, 0) and 'arrangeClips' in info['acts'] and set(info['st']) >= {'car', 'cinematic', 'vlog', 'sport', 'none'}, info)
         # ---- frames ----
         fr = await pg.evaluate("""async(id)=>{const f=await aiFrames(media(id),5);const dims=[];for(const x of f){const im=new Image();im.src='data:image/jpeg;base64,'+x.img;await im.decode();dims.push([im.naturalWidth,im.naturalHeight])}
           return {ts:f.map(x=>x.t),bytes:f.map(x=>Math.round(x.img.length*.75)),dims,again:(await aiFrames(media(id),5))===f}}""", med[0]['id'])
@@ -69,6 +69,7 @@ async def main():
         pv = await pg.evaluate("()=>[aiUrl.value,aiModel.value]")
         check('Gemini preset = native API + gemini-3-flash-preview', pv == ['https://generativelanguage.googleapis.com/v1beta', 'gemini-3-flash-preview'], pv)
         await pg.fill('#aiKey', KEY); await pg.click('#aiSave'); await pg.wait_for_timeout(200)
+        await pg.evaluate("()=>{AI.cfg.review=false}")  # v0.7 self-review is tested in test10.py
         vis_ui = await pg.evaluate("()=>({v:document.querySelector('#aiVision').checked,s:document.querySelector('#aiStyle').value})")
         check('"Let AI see the clips" is on by default for Gemini; style defaults to Car / phonk', vis_ui == {'v': True, 's': 'car'}, vis_ui)
         seen = []
@@ -122,7 +123,10 @@ async def main():
         notes = await pg.evaluate("()=>({n:NDS.ai.assistant.notes(),onMedia:P.media.filter(m=>m.ai&&m.ai.v===1).length,ui:!!document.querySelector('#aiNotes')})")
         check('notes cached on the media items and listed under "What the AI saw"', len(notes['n']) == 3 and notes['onMedia'] == 3 and notes['ui'] and next(n for n in notes['n'] if n['mediaId'] == ids[1])['energy'] == 5, notes)
         # ---- apply: arrangeClips + hold ----
-        await pg.click('#aiApply'); await pg.wait_for_timeout(800)
+        await pg.click('#aiApply')
+        for _ in range(100):  # v0.7: best-moment trimming measures motion first (async), so wait for the apply
+            await pg.wait_for_timeout(200)
+            if await pg.evaluate("()=>!!(AI.last&&(AI.last.applied||AI.last.err))&&!AI.busy"): break
         tl = await pg.evaluate("()=>({applied:AI.last.applied,err:AI.last.err,v:P.clips.filter(c=>c.type==='video').sort((a,b)=>a.start-b.start).map(c=>({id:c.id,m:c.mediaId,in:c.in,start:c.start,dur:c.dur,ramp:c.ramp})),dur:projDur()})")
         v = tl['v']
         check('applied: drift clip first (hook) starting at its in-point, hero ramp', tl['applied'] and v[0]['m'] == ids[1] and abs(v[0]['in'] - 1.2) < 1e-6 and v[0]['ramp'] == 'hero', tl)
