@@ -1,6 +1,6 @@
 # Roadmap
 
-Night Drive Studio stays a single-file editor that runs in the browser. v0.4.0 laid the groundwork for AI features: one JSON command layer (`NDS.api`, see [API.md](API.md)), a timeline JSON format, an AI tab that talks to any OpenAI-compatible model, and a plugin hook. The next stage plugs real AI tools into that structure.
+Night Drive Studio stays a single-file editor that runs in the browser. v0.4.0 laid the groundwork for AI features: one JSON command layer (`NDS.api`, see [API.md](API.md)), a timeline JSON format, an AI tab that talks to any OpenAI-compatible model, and a plugin hook. v0.5.0 added the first real AI tools on top of it, running on-device with Transformers.js: Whisper auto captions and AI background removal.
 
 ## Principles
 
@@ -17,13 +17,19 @@ Night Drive Studio stays a single-file editor that runs in the browser. v0.4.0 l
 - `NDS.registerPlugin({id, name, panel, actions})`.
 - Non-AI baselines: scene detection, silence / dead-air remover, auto reframe with motion tracking, ducking, beat pulse, motion blur, templates.
 
+## Done in v0.5.0
+
+- **On-device AI runtime:** Transformers.js 3.8.1 in a blob Web Worker, WebGPU with WASM fallback, models cached by the browser, progress + cancel, all free and without an API key.
+- **Auto captions:** Whisper tiny / base / small (Auto, English, Persian) → word timings → caption clips in the caption style, preview before adding, one undo step, SRT export (`autoCaptions`, `transcribe`, `addCaptions`, `exportSRT`).
+- **Background removal:** MODNet (people) / ORMBG (any subject) masks per frame, cached, used in preview, `frameAt` and export; remove / blur / colour with feather (`removeBackground`, clip field `bgr`).
+
 ## Next: AI tools (planned)
 
 | Tool | Plan | Fallback today |
 |---|---|---|
-| **Auto captions** | Whisper (whisper.cpp / transformers.js in the browser, or a hosted `/audio/transcriptions` endpoint) → word timings → caption clips with the caption style; burn-in or SRT export; Persian and English | SRT import / manual captions |
+| **Captions, next** | Hosted `/audio/transcriptions` option for long videos, speaker turns, karaoke-style word highlight using the stored word timings, translation (e.g. Persian ↔ English) | On-device Whisper (v0.5) |
 | **Smart reframe** | Object / person / car detection (e.g. a small YOLO or MediaPipe model in WebGPU) to keep the subject in frame, with shot-aware smoothing | Motion + brightness centroid tracking |
-| **Background removal** | Person / car segmentation per frame (MediaPipe Selfie Segmentation, RVM, SAM-style models) as a clip mask, cached per frame | Chroma key, shape masks |
+| **Background removal, next** | Temporal smoothing between mask frames (RVM-style video matting), masks stored with the project, click-to-select subject (SAM-style), BiRefNet when ONNX Runtime Web can load it | On-device MODNet / ORMBG masks (v0.5) |
 | **Upscaling / enhance** | Real-ESRGAN-style upscaling and denoise for low-res or night footage, rendered to a new media item | — |
 | **Highlight finder** | Rank shots by motion, audio energy and faces / cars to pick the best moments for a 15–30 s reel and fill template slots | Scene detection + manual pick |
 | **Smarter beat edit** | Downbeat / drop detection and phrase-aware cuts (speed ramps on drops, slow-mo on breakdowns) | Onset-based Auto beat edit |

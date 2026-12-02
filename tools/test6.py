@@ -4,7 +4,8 @@ UI routing), AI panel (no key hint, mocked provider applied + undone, key never 
 import asyncio, base64, io, json, wave, struct, math
 from playwright.async_api import async_playwright
 from PIL import Image, ImageStat, ImageChops
-ED = 'file:///workspace/work/editor/editor.html'
+import os
+ED = os.environ.get('NDS_ED', 'file:///workspace/work/editor/editor.html')
 HERE = '/workspace/work/editor'
 KEY = 'sk-test-SECRET-9f8e7d'
 
@@ -39,7 +40,7 @@ async def main():
         # ---- API surface ----
         info = await pg.evaluate("()=>({v:NDS.version,f:[typeof NDS.frameAt,typeof NDS.mixWav,typeof NDS.dims,typeof NDS.duration],acts:NDS.api.listActions().map(a=>a.name)})")
         need = ['addClip', 'splitAt', 'trim', 'setSpeed', 'setRamp', 'addEffect', 'setTransition', 'addText', 'setGrade', 'autoBeatEdit', 'detectScenes', 'export', 'removeSilence', 'autoReframe', 'beatPulse', 'setDucking', 'setMotionBlur', 'applyTemplate', 'fillSlots']
-        check('NDS v0.4.0 keeps frameAt/mixWav/dims/duration', info['v'] == '0.4.0' and all(x == 'function' for x in info['f']), info['f'])
+        check('NDS v0.4+ keeps frameAt/mixWav/dims/duration', tuple(map(int, info['v'].split('.'))) >= (0, 4, 0) and all(x == 'function' for x in info['f']), info['f'])
         check('api lists all documented actions', all(a in info['acts'] for a in need), [a for a in need if a not in info['acts']])
         check('api has getTimeline/applyPlan', await pg.evaluate("()=>typeof NDS.api.getTimeline==='function'&&typeof NDS.api.applyPlan==='function'"))
         await pg.set_input_files('#fileIn', [f'{HERE}/scenes.webm']); await pg.wait_for_timeout(2500)

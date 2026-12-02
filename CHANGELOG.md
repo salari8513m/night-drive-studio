@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.5.0 — 2026-12-02
+
+**On-device AI (free, no API key)** — a new section at the top of the AI tab, above the OpenAI-compatible provider settings.
+- **Runtime:** [Transformers.js](https://github.com/huggingface/transformers.js) 3.8.1 (Apache-2.0), loaded on first use from jsDelivr (pinned) by dynamic import inside a blob **Web Worker**, so the editor stays responsive (main-thread fallback if workers are unavailable). **WebGPU** when `navigator.gpu` has an adapter, **WASM** otherwise; a failed WebGPU run retries on WASM. Models download once from huggingface.co and are kept in the browser cache (`transformers-cache`). Progress bar for download and processing, **Cancel** (terminates the worker immediately), Device (Auto / WebGPU / WASM) and worker settings.
+- **Auto captions (Whisper):** selected clip or whole timeline (video sound + Voice clips, optionally music), decoded with WebAudio and resampled to 16 kHz mono; long audio is split into ≤ 28 s pieces at the quietest moment. Models: `Xenova/whisper-tiny`, `-base` (default), `-small`; language Auto / English / Persian. Word timestamps (`return_timestamps: 'word'`) with a fallback to segment timestamps. Words are grouped into captions (*words per caption*, also breaking at sentence ends, pauses > 0.7 s and 3.2 s), never overlap, follow clip speed, and use the current caption style. The AI tab shows a **preview** (count, time range, every line, live regrouping) before **Add N captions**; adding is one undo step and replaces captions in that range (optional). Persian text renders right-to-left; caption text areas use `dir="auto"`.
+- **AI background removal:** `Xenova/modnet` (people, ~26 MB) or `onnx-community/ormbg-ONNX` (any subject incl. cars, ~44 MB q8 on WASM). Frames are sampled at 5–30 fps and 256–512 px, masks cached per source frame and media (shared by split clips), drawn in the clip's own transform with edge feather. Modes **remove** (transparent), **blur** and **colour**. Used in the preview, `NDS.frameAt` (headless renderer) and the export; export computes missing masks first. Clip panel → *Mask & chroma key* has the controls too (Enable, Result, Colour, Edge feather, Background blur, Process frames); timeline badge **AI BG**. Chroma key and shape masks are unchanged.
+- **New actions:** `autoCaptions`, `addCaptions`, `transcribe` (no edit), `exportSRT`, `removeBackground`; the assistant can use `autoCaptions`, `addCaptions` and `removeBackground`. New clip field `bgr {on, mode, color, feather, blur, model, fps, res}` (settable with `setProps`). `NDS.ai` exposes `status()`, `device()`, `cancel()`, `mock()` (tests), `models`, `clearMasks()`. `NDS.version` is `"0.5.0"`.
+- BiRefNet lite was evaluated for general background removal but does not load in ONNX Runtime Web's WASM backend (fails at session creation in Chromium), so ORMBG is used instead.
+
+**Tests and tools**
+- `tools/test7.py` (41 checks, mocked models, no network) and `tools/test7_real.py` (real Whisper tiny/base English + Persian, cancel, MODNet and ORMBG in headless Chromium). `tools/make_test_assets.sh` also makes English / Persian speech (espeak-ng), a talking clip and a portrait clip. `tools/build.sh` rebuilds `index.html` exactly like CI. `test6.py` accepts any version ≥ 0.4 and an `NDS_ED` editor path.
+
 ## v0.4.0 — 2026-12-01
 
 **Editing features**

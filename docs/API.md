@@ -34,7 +34,7 @@ Open the browser console on the editor page to try it: `NDS.api.listActions()` p
 | `history()` | last 50 `{action, args, t}` | Useful as context for an assistant. |
 | `undo()` / `redo()` | | Same as Ctrl+Z / Ctrl+Shift+Z. |
 
-Other globals on `window.NDS`: `version` (`"0.4.0"`), `registerPlugin()`, `unregisterPlugin()`, `plugins()`, `on(event, fn)` (events: `action`, `change`, `plugins`; returns an unsubscribe function), and the headless-render helpers `frameAt(t, W, H, quality)`, `mixWav(duration)`, `dims(short)`, `duration()` used by `tools/render_reel.py`.
+Other globals on `window.NDS`: `version` (`"0.5.0"`), `ai` (on-device AI, see below), `registerPlugin()`, `unregisterPlugin()`, `plugins()`, `on(event, fn)` (events: `action`, `change`, `plugins`; returns an unsubscribe function), and the headless-render helpers `frameAt(t, W, H, quality)`, `mixWav(duration)`, `dims(short)`, `duration()` used by `tools/render_reel.py`.
 
 ### Referring to results of earlier actions
 
@@ -91,6 +91,22 @@ Inside `applyPlan`, a string argument of the form `"$N.key"` or `"$N.key[i]"` is
 | `applyTemplate` | `id` (`car-reel-phonk`, `cinematic-16x9`), `bpm?`, `slots?`, `title?` | Builds beat-timed empty slots with transitions, a title intro, beat markers and a look. Uses your music's beats when music is on the timeline. |
 | `fillSlots` | `slotIds?`, `mediaIds?` | Fills empty slots with media (default: all project videos and images, cycling, each use starting later in the clip). |
 
+### On-device AI (v0.5)
+
+These run models in the browser with Transformers.js (see [On-device AI](#on-device-ai) below). The first call downloads the model; later calls load it from the browser cache. Only one on-device job runs at a time; a second call while one runs is rejected with `On-device AI is busy …`.
+
+| Action | Arguments | What it does |
+|---|---|---|
+| `autoCaptions` | `clipId` (default: selected clip) or `all: true` (whole timeline), `model?` (`tiny`, `base` default, `small`), `language?` (`auto` default, `en`, `fa`), `wordsPerCaption?` (1–20, default 4), `maxDur?` (s per caption, default 3.2), `replace?` (default true) | Transcribes with Whisper and adds caption clips (Captions track, current caption style) in one undo step. Returns `{count, clipIds, text, language, timestamps: 'word' \| 'chunk'}`. |
+| `transcribe` | `clipId` or `all`, `model?`, `language?`, `music?` (with `all`: include music clips, default false) | No edit, not undoable. Returns `{words: [{w, t0, t1}], text, source, start, end, model, language, timestamps, device}` — times are timeline seconds. |
+| `addCaptions` | `captions: [{start, end, text}]`, `replace?` (default true: remove caption clips overlapping the new range) | Adds caption clips with the current caption style (the selected caption, else the first existing one, else the default). |
+| `exportSRT` | `download?` (default true) | Returns `{count, srt}` and downloads `<project>.srt`. Not undoable, not offered to the AI. |
+| `removeBackground` | `clipId*`, `mode?` (`remove`, `blur`, `color`), `color?` (#rrggbb), `feather?` (0–1), `blur?` (0–1), `model?` (`modnet` people, `ormbg` any subject), `fps?` (1–30, default 10), `res?` (128–1024 px long side, default 384), `on?` (false = turn off) | Computes the missing mask frames for the clip's source range, then turns the mask on (one undo step). Returns `{count, frames}`. |
+
+Whisper turns the audio into 16 kHz mono first: for one clip, its source range (speed is mapped back to timeline time; speed ramps and reversed clips are refused); for `all`, the timeline mix of video sound and Voice clips (music too with `music: true`). Audio longer than 28 s is split at the quietest moment, and silent pieces are skipped.
+
+Background masks are cached in memory per media item, model, fps and size (split clips share them). Drawing uses the nearest cached frame within one second; without one, the frame is drawn unmasked. `export` computes any missing masks before recording. Settings live in the clip field `bgr` and can be changed with `setProps`, e.g. `{"bgr.mode":"blur","bgr.feather":0.4}`.
+
 ### Navigation and output (not undoable)
 
 | Action | Arguments |
@@ -145,7 +161,7 @@ Every clip has `id`, `type` (`video | image | text | audio`), `trackId`, `mediaI
 | Motion | `kf` {prop: [{`t` clip-local s, `v`, `e` ease, `bz?` bezier]}} for `x, y, scale, rot, opacity` |
 | Transitions | `xt` {`type`, `dur`} cut from the previous clip · `tIn` / `tOut` {`type`, `dur`} in/out animation |
 | Audio | `volume` (1) · `fadeIn`, `fadeOut` (0) · `muted` · `role` (`''` auto, `music`, `voice`, `sfx`) |
-| Mask / key | `mask` {`type`, `x`, `y`, `w`, `h`, `rot`, `feather`, `invert`} · `chroma` {`on`, `color`, `sim`, `smooth`, `spill`} |
+| Mask / key | `mask` {`type`, `x`, `y`, `w`, `h`, `rot`, `feather`, `invert`} · `chroma` {`on`, `color`, `sim`, `smooth`, `spill`} · `bgr` {`on` (false), `mode` (`remove`/`blur`/`color`), `color`, `feather` (.25), `blur` (.6), `model` (`modnet`/`ormbg`), `fps` (10), `res` (384)} AI background removal |
 | Text | `text`, `font`, `size` (px at 1080p), `color`, `bold`, `italic`, `align`, `spacing`, `lineH`, `stroke`, `strokeColor`, `shadow`, `shadowColor`, `shadowX`, `shadowY`, `glow`, `glowColor`, `bg`, `bgColor`, `bgOpacity`, `anim`, `animOut`, `animDur`, `sub` (caption) |
 | Template | `slot` (true for an empty slot), `slotN`, `reframe` ({aspect, mode} after auto reframe) |
 
@@ -162,6 +178,34 @@ The **AI** tab (sparkle icon, or the **AI** button in the top bar) is a thin cli
 5. Apply runs the checked actions with `applyPlan` (one undo step, all-or-nothing). **Undo AI edit** (or Ctrl+Z) reverts it.
 
 **Key handling:** the key is stored only in this browser (`localStorage`, or `sessionStorage` when "Remember key on this device" is off), separately from the provider settings. It is never written to the project, the timeline JSON, project files, exports, the undo history or the console, and provider error messages are scrubbed of it. Remove key deletes it.
+
+## On-device AI
+
+The **AI** tab starts with **On-device AI (free, no key)**. It needs no account or key: [Transformers.js](https://github.com/huggingface/transformers.js) 3.8.1 is imported on first use from `https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js`, inside a Web Worker created from a blob (classic worker + dynamic `import()`, which also works when `index.html` is opened from disk). If workers are unavailable it runs on the main thread.
+
+- **Device:** WebGPU when `navigator.gpu.requestAdapter()` returns an adapter, otherwise WASM (CPU). A WebGPU failure retries once on WASM. The Runtime panel can force WebGPU or WASM.
+- **Cache:** Transformers.js stores the model files in the browser's Cache Storage (`transformers-cache`), so each model downloads once per browser.
+- **Progress / cancel:** the section shows a progress bar (model loading, then parts or frames); **Cancel** (or `NDS.ai.cancel()`) rejects the running action with `Cancelled` and terminates the worker; the next call starts a new worker and reloads the model from the cache.
+
+| Model key | Hugging Face id | Used for | Download (WASM / WebGPU) | Licence |
+|---|---|---|---|---|
+| `tiny` | `Xenova/whisper-tiny` (encoder fp32, decoder q8) | captions | ~64 MB / ~120 MB | Apache-2.0 (weights: OpenAI Whisper, MIT) |
+| `base` | `Xenova/whisper-base` (q8) | captions (default) | ~77 MB / ~206 MB | Apache-2.0 (weights: OpenAI Whisper, MIT) |
+| `small` | `Xenova/whisper-small` (q8) | captions | ~249 MB / ~586 MB | Apache-2.0 (weights: OpenAI Whisper, MIT) |
+| `modnet` | `Xenova/modnet` (fp32) | background: people | ~26 MB | Apache-2.0 |
+| `ormbg` | `onnx-community/ormbg-ONNX` (q8 / fp32) | background: any subject | ~44 MB / ~176 MB | Apache-2.0 |
+
+`NDS.ai`:
+
+| Member | |
+|---|---|
+| `status()` | `{busy, device, setting, worker, cache, last: {device, model, mode}, maskSets, maskFrames, progress: {label, p}}` |
+| `device()` | Promise of `'webgpu'` or `'wasm'` |
+| `cancel()` | Cancel the running job |
+| `models` | `{asr, seg}` model table |
+| `mock({asr, seg})` | Replace the models with functions (used by `tools/test7.py`): `asr({audio: Float32Array 16 kHz, opts: {words, language}})` → `{text, chunks: [{text, timestamp: [s, e]}], words}`; `seg({w, h, data})` → `Uint8Array(w*h)` alpha |
+| `clearMasks()` | Drop all cached background masks |
+| `groupWords(words, {wordsPerCaption, maxDur})` | The caption grouping used by `autoCaptions` |
 
 ## Plugins
 
@@ -196,4 +240,4 @@ const off = NDS.registerPlugin({
 off(); // or NDS.unregisterPlugin('captions')
 ```
 
-Plugin actions are namespaced (`captions.transcribe`), appear in `listActions()`, can be called as `NDS.api['captions.transcribe'](args)`, are offered to the AI assistant, and are undoable like built-in actions. See [ROADMAP.md](ROADMAP.md) for the AI tools planned on top of this hook.
+Plugin actions are namespaced (`captions.transcribe`), appear in `listActions()`, can be called as `NDS.api['captions.transcribe'](args)`, are offered to the AI assistant, and are undoable like built-in actions. See [ROADMAP.md](ROADMAP.md) for the AI tools planned on top of this hook. The built-in on-device tools (v0.5) are regular actions, not plugins, but follow the same `prep` / `run` pattern.

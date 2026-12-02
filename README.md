@@ -10,7 +10,18 @@ Built for short-form vertical content (Reels, Shorts, TikTok), with a focus on m
 
 No install needed: download or clone the repo and open `index.html` in Chrome or Edge. To host it, enable **GitHub Pages** (Settings → Pages → Deploy from branch → `main` / root) and the editor will be live at `https://salari8513m.github.io/night-drive-studio/`.
 
-## What's new in v0.4.0
+## What's new in v0.5.0 — free on-device AI
+
+The **AI tab** now opens with **On-device AI (free, no key)**: models run in your browser with [Transformers.js](https://github.com/huggingface/transformers.js) (WebGPU when available, WASM otherwise, inside a Web Worker). Each model downloads once from Hugging Face and is cached by the browser; your media never leaves your computer.
+
+- **Auto captions (Whisper):** transcribe the selected clip or the whole timeline with Whisper tiny / base / small, in **Auto, English or Persian (فارسی, RTL)**. Word-level timestamps become caption clips in your current caption style, *N* words per caption. You see the captions first (**Transcribe → preview → Add N captions**), and adding them is one undo step. **Export .srt** included.
+- **AI background removal:** per-clip mask from **MODNet** (people, fast) or **ORMBG** (any subject — cars, objects). **Remove** (transparent), **blur** or **replace with a colour**, with edge feather. Masks are computed at the frame rate and size you pick, cached per frame, and used in the preview, `NDS.frameAt` and the export (missing masks are computed before exporting). The chroma key still works as before.
+- Progress bar for model download and processing, **Cancel** (stops the worker at once), device choice (Auto / WebGPU / WASM).
+- Both are `NDS.api` actions — `autoCaptions`, `addCaptions`, `transcribe`, `exportSRT`, `removeBackground` — so the AI assistant, plugins and scripts can call them ([docs/API.md](docs/API.md)).
+
+![On-device AI: Persian auto captions previewed before they are added](docs/ondevice-ai.png)
+
+## v0.4.0
 
 - **Smart tools** (signal-based, no AI needed): **Detect scenes** splits a long video at shot changes, **Remove silence** cuts dead air out of talking clips, **Auto reframe 16:9 → 9:16** cover-fits and keyframes the crop centre to follow the action (with a keyframable **Crop centre** slider), **music ducking** lowers the music while a clip has sound, **Beat pulse** zooms on every beat, and **motion blur** for fast moves and speed ramps.
 - **Templates**: a **Car reel 9:16 · phonk** starter (12 beat-cut slots with whip / flash / cross-zoom cuts, glitch title, beat pulse, grade, ducking) and a Cinematic 16:9 one — drop clips on the slots or press **Fill slots**. Six new **animated title intros** (Glitch title, Blur reveal, Wipe title, Drop & bounce, Rise lower third, Car spec card).
@@ -59,6 +70,7 @@ v0.3.0 added 59 GL Transitions, the new layout, Auto beat edit, LUT grades and e
 
 **AI & automation**
 - `NDS.api`: JSON actions for every edit, `getTimeline()` / `applyPlan()`, one undo step per action or plan ([docs/API.md](docs/API.md))
+- **On-device AI (free, no key):** Whisper auto captions (English / Persian / auto, word timings, SRT) and AI background removal (remove / blur / colour) with Transformers.js — WebGPU or WASM, in a Web Worker, models cached by the browser
 - AI tab for any OpenAI-compatible provider: prompt → proposed actions → confirm → apply → undo
 - Plugin hook `NDS.registerPlugin({id, name, panel, actions})` ([docs/ROADMAP.md](docs/ROADMAP.md))
 
@@ -100,13 +112,13 @@ src/d.js            preview, playback, timeline UI
 src/e.js            panels, properties, captions, SFX
 src/f.js            export, projects, help, init, headless render helpers (NDS.frameAt / mixWav)
 src/g.js            smart tools (scenes, silence, reframe), templates, Smart menu
-src/h.js            NDS.api command layer, timeline JSON, AI assistant, plugins
-tools/              headless renderer, Playwright tests (test.py … test6.py), make_test_assets.sh, build_glt.py
+src/h.js            NDS.api command layer, timeline JSON, AI assistant, plugins, on-device AI (Transformers.js worker, Whisper captions, background removal)
+tools/              headless renderer, build.sh, Playwright tests (test.py … test7.py, test7_real.py), make_test_assets.sh, build_glt.py
 docs/               API.md, ROADMAP.md, screenshots
 examples/           example render plan
 ```
 
-Build `index.html` from source:
+Build `index.html` from source (`tools/build.sh` does exactly this):
 
 ```bash
 cd src
@@ -145,6 +157,9 @@ Press the **?** button in the editor for the full list.
 - WebM exports get their duration patched in after recording; MediaRecorder writes no cue index, so seeking in very long WebM files can be slower.
 - In sandboxed iframes, IndexedDB and downloads may be blocked; the app falls back to session storage and project files.
 - GL transitions need WebGL (WebGL 2, or WebGL 1 as a fallback); without it they render as a dissolve.
+- On-device AI needs a network connection the first time each model is used (Transformers.js from jsDelivr, models from huggingface.co); after that they load from the browser cache. Sizes on WASM: Whisper tiny ~64 MB, base ~77 MB, small ~249 MB; MODNet ~26 MB, ORMBG ~44 MB (larger fp32 files on WebGPU). Without WebGPU, Whisper base runs at roughly real time or faster on a laptop CPU, small is several times slower, and ORMBG takes a few seconds per frame (MODNet well under a second).
+- Background masks live in memory for the session (not in project files); reopening a project recomputes them on export, or press Process frames.
+- Whisper quality depends on the audio: music under speech, heavy accents or very short clips reduce accuracy. Word timings for Persian can split a word across two captions; edit them in the Captions tab.
 
 ## Roadmap
 
@@ -154,6 +169,7 @@ Press the **?** button in the editor for the full list.
 
 ## Credits
 
+- **[Transformers.js](https://github.com/huggingface/transformers.js)** 3.8.1 (Apache-2.0, loaded from jsDelivr at runtime, with ONNX Runtime Web, MIT) and the models it downloads from Hugging Face: Whisper ([Xenova/whisper-tiny](https://huggingface.co/Xenova/whisper-tiny), [-base](https://huggingface.co/Xenova/whisper-base), [-small](https://huggingface.co/Xenova/whisper-small); Apache-2.0 conversions of OpenAI Whisper, MIT), [Xenova/modnet](https://huggingface.co/Xenova/modnet) (Apache-2.0) and [onnx-community/ormbg-ONNX](https://huggingface.co/onnx-community/ormbg-ONNX) (Apache-2.0). Nothing is bundled; see [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
 - **[GL Transitions](https://github.com/gl-transitions/gl-transitions)** ([gl-transitions.com](https://gl-transitions.com)) — 59 transition shaders are bundled from the `gl-transitions` npm package (3.5.0, GLSL ES 3.00 sources). MIT License, © 2017-present gl-transitions contributors; each shader keeps its author in the source data. Only MIT-licensed transitions that need no extra textures are included. Full text in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
 
 ## License
@@ -177,5 +193,8 @@ The full action list, the timeline JSON schema, the AI assistant protocol and th
 
 ## Tests
 
-The Playwright tests in `tools/` expect the editor and test media in `/workspace/work/editor/`. `tools/make_test_assets.sh` generates the synthetic clips used by `test6.py` (shot changes, speech with pauses, a moving subject, a music tone) with ffmpeg.
+The Playwright tests in `tools/` expect the editor and test media in `/workspace/work/editor/` (set `NDS_ED` to test another build with `test6.py` / `test7.py`). `tools/make_test_assets.sh` generates the synthetic clips with ffmpeg and espeak-ng (shot changes, speech with pauses, a moving subject, a music tone, English and Persian speech, a portrait clip).
+
+- `test7.py` — on-device AI with mocked models (no network): AI tab section, actions, captions preview / confirm / undo, Persian, SRT, cancel, background removal in preview and export.
+- `test7_real.py asr | fa | tiny | cancel | seg | ormbg` — runs the real Whisper / MODNet / ORMBG models in headless Chromium (needs network; uses a persistent profile so models are cached between runs).
 

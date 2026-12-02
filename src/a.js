@@ -50,7 +50,7 @@ x:0,y:0,scale:1,rot:0,flipH:false,flipV:false,opacity:1,cropL:0,cropR:0,cropT:0,
 bright:0,contrast:0,sat:0,exposure:0,blur:0,filter:'none',filterAmt:1,grade:'none',gradeAmt:1,
 fx:Object.fromEntries(Object.keys(FX).map(k=>[k,0])),
 tIn:{type:'none',dur:.5},tOut:{type:'none',dur:.5},volume:1,fadeIn:0,fadeOut:0,muted:false,
-chroma:{on:false,color:'#00ff00',sim:.3,smooth:.1,spill:.5},mask:{type:'none',x:0,y:0,w:.6,h:.6,rot:0,feather:0,invert:false},kf:{},
+chroma:{on:false,color:'#00ff00',sim:.3,smooth:.1,spill:.5},mask:{type:'none',x:0,y:0,w:.6,h:.6,rot:0,feather:0,invert:false},bgr:{on:false,mode:'remove',color:'#000000',feather:.25,blur:.6,model:'modnet',fps:10,res:384},kf:{},
 ramp:'none',blend:'normal',xt:{type:'none',dur:.6},text:'Your text',font:'Inter',size:80,color:'#ffffff',bold:true,italic:false,align:'center',spacing:0,lineH:1.2,stroke:0,strokeColor:'#000000',shadow:0,shadowColor:'#000000',shadowX:0,shadowY:4,glow:0,glowColor:'#22d3ee',bg:false,bgColor:'#000000',bgOpacity:.6,anim:'none',animOut:'none',animDur:.6,sub:false,role:'',mblur:0,slot:false,reframe:null},extra||{})}
 const media=id=>P.media.find(m=>m.id===id);
 const track=id=>P.tracks.find(t=>t.id===id);

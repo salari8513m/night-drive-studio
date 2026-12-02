@@ -1,4 +1,40 @@
-Night Drive Studio bundles third-party code under the licenses below.
+Night Drive Studio bundles third-party code, and loads some components at runtime, under the licenses below.
+
+================================================================================
+Loaded at runtime (not bundled) by the On-device AI section (v0.5.0)
+================================================================================
+These are downloaded by the browser only when an on-device AI tool is used.
+No code or weights from them are included in index.html or this repository.
+
+Transformers.js  (@huggingface/transformers 3.8.1)
+  https://github.com/huggingface/transformers.js
+  Loaded from https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js
+  License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+  Copyright Hugging Face, Inc. and contributors.
+
+ONNX Runtime Web  (onnxruntime-web, pulled in by Transformers.js 3.8.1)
+  https://github.com/microsoft/onnxruntime
+  License: MIT. Copyright (c) Microsoft Corporation.
+
+Models (downloaded from https://huggingface.co, cached by the browser):
+
+  Xenova/whisper-tiny, Xenova/whisper-base, Xenova/whisper-small
+    https://huggingface.co/Xenova/whisper-tiny (and -base, -small)
+    ONNX conversions, model cards tagged license: apache-2.0.
+    Original weights: OpenAI Whisper (https://github.com/openai/whisper),
+    MIT License, Copyright (c) 2022 OpenAI.
+
+  Xenova/modnet  (MODNet: Trimap-Free Portrait Matting in Real Time)
+    https://huggingface.co/Xenova/modnet  — license: apache-2.0
+    Original: https://github.com/ZHKKKe/MODNet, Apache License 2.0.
+
+  onnx-community/ormbg-ONNX  (Open Remove Background Model)
+    https://huggingface.co/onnx-community/ormbg-ONNX  — license: apache-2.0
+    Original: https://huggingface.co/schirrmacher/ormbg, Apache License 2.0.
+
+Not used: briaai/RMBG-1.4 / RMBG-2.0 (non-commercial licences) and
+onnx-community/BiRefNet_lite-ONNX (MIT, but it does not load in ONNX Runtime
+Web's WASM backend).
 
 ================================================================================
 GL Transitions
