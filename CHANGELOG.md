@@ -9,6 +9,7 @@
 - **Beat hits:** new actions `addHits` (`flash`, `zoom`, `shake`, `rgb`, `glitch` at `at` times, `drops` or `firstDrop`, snapped to cuts, max 16) and `clearHits`; stored as `hits` in the project / timeline JSON and drawn after the tracks in preview, `frameAt` and export.
 - **`setTransition`** `sections: true`: the cuts within 1 s of a music section change.
 - **Prompt:** music sections / energy in the input description, new rules (pace follows energy, strongest action shot on the first drop with `onDrop`, best-moment trimming, leave static clips out, transitions only on section changes, hits sparingly), updated example, rewritten Car / phonk preset.
+- **Text auto-fit:** a text line wider than 92 % of the frame is scaled down to fit (long titles in 9:16 no longer run off the edges).
 - **`arrangeClips` cover-fits** clips whose orientation differs from the project (16:9 footage in a 9:16 reel fills the frame instead of showing black bars); `fit: "keep"` opts out.
 - Plans that pass a **media id where a clip id is expected** (`clipId`, `clipIds`, `hold`, `onDrop`, `arrangeClips` order) are mapped to that media's clip (a repeated media in `arrangeClips` becomes another moment) instead of failing.
 - 429/5xx retried up to three times (2, 5, 9 s), but not when the provider says a daily quota is used up. `NDS.ai.assistant`: `review()`, `reviewTimes(n)`, `music()`, `sections()`; event `ai-review`. `NDS.version` is `"0.7.0"`.

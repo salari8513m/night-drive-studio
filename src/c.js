@@ -79,6 +79,7 @@ function drawText(x,c,lt,W,H,sc){const u=H/1080,fs=Math.max(1,c.size*u);const tx
  x.font=`${c.italic?'italic ':''}${c.bold?'700':'400'} ${fs}px "${c.font}", Vazirmatn, sans-serif`;x.textBaseline='middle';x.direction=rtl?'rtl':'ltr';
  if('letterSpacing' in x)x.letterSpacing=((c.spacing||0)*u+trk)+'px';
  const lh=fs*(c.lineH||1.2),ws=lines.map(l=>x.measureText(l).width),mw=Math.max(1,...ws),th=lh*lines.length,pad=fs*.35;
+ /* v0.7: a line wider than 92 % of the frame is scaled down to fit (titles like PHONK DRIFT in 9:16) */const fit=Math.min(1,W*.92/Math.max(1,mw*Math.abs(sc||1)));if(fit<1)x.scale(fit,fit);
  if(blurPx>.3)x.filter=((x.filter&&x.filter!=='none')?x.filter+' ':'')+`blur(${blurPx.toFixed(1)}px)`;
  if(wipeK!=null){const ww=(mw+pad*2)*wipeK;x.beginPath();x.rect(rtl?mw/2+pad-ww:-mw/2-pad,-th/2-pad,ww,th+pad*2);x.clip()}
  if(riseK!=null){x.beginPath();x.rect(-mw/2-pad*2,-th/2-pad*.6,mw+pad*4,th+pad*1.2);x.clip();x.translate(0,(1-riseK)*(th+pad))}
@@ -93,7 +94,7 @@ function drawText(x,c,lt,W,H,sc){const u=H/1080,fs=Math.max(1,c.size*u);const tx
   x.save();if(c.shadow){x.shadowColor=c.shadowColor;x.shadowBlur=c.shadow*u;x.shadowOffsetX=c.shadowX*u;x.shadowOffsetY=c.shadowY*u}
   if(c.stroke>0){x.lineJoin='round';x.lineWidth=c.stroke*u*2;x.strokeStyle=c.strokeColor;pass((t,px,py)=>x.strokeText(t,px,py));x.shadowColor='transparent'}
   x.fillStyle=c.color;pass((t,px,py)=>x.fillText(t,px,py));x.restore()});
- return{bw:mw+pad*2,bh:th+pad*1.2,s}}
+ return{bw:mw+pad*2,bh:th+pad*1.2,s:s*fit}}
 function maskShape(mx,m,bw,bh){const mw=m.w*bw,mh=m.h*bh;mx.save();mx.translate(m.x*bw,m.y*bh);mx.rotate(m.rot*Math.PI/180);mx.beginPath();
  if(m.type==='rect')mx.rect(-mw/2,-mh/2,mw,mh);else if(m.type==='round'){if(mx.roundRect)mx.roundRect(-mw/2,-mh/2,mw,mh,Math.min(mw,mh)*.25);else mx.rect(-mw/2,-mh/2,mw,mh)}else if(m.type==='ellipse')mx.ellipse(0,0,Math.max(1,mw/2),Math.max(1,mh/2),0,0,Math.PI*2);
  else if(m.type==='linear')mx.rect(-bw*4,0,bw*8,bh*4);else if(m.type==='mirror')mx.rect(-bw*4,-mh/2,bw*8,mh);else if(m.type==='star'){for(let i=0;i<10;i++){const r=(i%2?.45:1)*Math.min(mw,mh)/2,a=-Math.PI/2+i*Math.PI/5;mx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}mx.closePath()}
