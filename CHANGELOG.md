@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.6.0 — 2026-12-02
+
+**The AI assistant can see the clips**
+- **“Let AI see the clips”** (AI tab, on by default for Gemini and vision models such as GPT-4o, Llama 4, Claude, Pixtral; off for text-only models like `gpt-oss`): the editor samples 5 frames per clip, evenly spaced, as 384 px JPEGs (≈10–20 KB each, at most 30 images per request: fewer frames per clip, minimum 2, when there are many clips) and sends them with the clip duration and a measured picture-change score between consecutive frames.
+- **Analysis pass + cache** (“Analyze once, reuse notes”, default on): the first request asks the model for per-clip notes — shot, camera move, subject motion, action, tags (e.g. `drift` only when the car itself slides), energy 1–5, the best moments with source timestamps, hook — and stores them on the media item (saved with the project, kept through undo). Later instructions send only these notes (no images), so they are cheap. **What the AI saw** lists the notes, with **Re-analyze** and **Clear notes**. With the option off, the frames go with the edit request instead.
+- **Native Gemini API:** the Gemini preset now calls `generateContent` (`https://generativelanguage.googleapis.com/v1beta`, `x-goog-api-key` header, frames as `inline_data`, `responseMimeType: application/json`, thought parts ignored). The old `…/v1beta/openai` URL still works as an OpenAI-compatible endpoint. OpenAI-compatible providers get `image_url` data URLs with `detail: "low"`.
+- **Graceful fallback:** if a provider rejects images (400/404/413/415/422), the analysis is skipped or the request is resent without frames, the model is marked text-only for the session (“text-only model” badge) and the result says “This model can’t see images: sent the timeline only”.
+- **Professional system prompt:** short-form editing rules (hook in the first 0.5–1 s with the strongest shot, in-points at the analyzed best moments, ramp clips started ~1 s before the peak, beat cuts that get faster near drops, held ramp shots, transitions only on drops / section changes, one consistent grade, 1–3 word titles inside the 9:16 safe area, exact requested duration, no identical shot back-to-back), the full action list with argument schemas, two compact examples and “return only JSON”.
+- **Style presets** (AI tab → Style): Car / phonk (default), Cinematic, Vlog, Sport, or none; each adds style guidance (cut lengths, ramps, transitions, grade, titles).
+- **New action `arrangeClips`** `{order:[{clipId | mediaId, in?, dur?}], trackId?, keepOthers?}`: lays clips back-to-back from 0 in that order (first = hook) and sets source in-points; `mediaId` reuses that media's clip or adds another moment of it. **`autoBeatEdit`** gains `hold` (clip ids that are never split, for held ramp shots) and `mix` (with `maxCut`: pieces of different clips alternate on the beats instead of jump cuts of one shot).
+- The result box shows what the model saw (“Looked at 25 frames of 5 clips”, “Used cached clip notes”…); the Ask button shows the stage (looking at clips → planning the edit).
+- `NDS.ai.assistant`: `styles()`, `visionOn()`, `notes()`, `analyze({force})`, `clearNotes()`, `systemPrompt()`, `frames(mediaId, n)`, `limits`. `NDS.version` is `"0.6.0"`.
+- Tested against the real APIs with the 5 GT86 clips renamed `clip1…clip5`: `gemini-3-flash-preview` (analysis pass with 25 frames, then a text-only edit) and Groq `openai/gpt-oss-120b` with the toggle forced on (400 on images → text-only edit). `tools/test9.py` (32 checks, mocked providers, no network).
+
 ## v0.5.1 — 2026-12-02
 
 **AI assistant with free keys (Google Gemini, Groq)**

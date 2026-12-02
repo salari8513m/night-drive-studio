@@ -10,13 +10,23 @@ Built for short-form vertical content (Reels, Shorts, TikTok), with a focus on m
 
 No install needed: download or clone the repo and open `index.html` in Chrome or Edge. To host it, enable **GitHub Pages** (Settings → Pages → Deploy from branch → `main` / root) and the editor will be live at `https://salari8513m.github.io/night-drive-studio/`.
 
-## What's new in v0.5.1 — free AI keys (Gemini, Groq)
+## What's new in v0.6.0 — the AI can see your clips
+
+Until now the assistant only saw the timeline JSON, clip names and the music's beats. Now, with **Let AI see the clips** (AI tab; on by default for Gemini and other vision models), it looks at the footage:
+
+- The editor samples **5 small frames per clip** (384 px JPEG, evenly spaced, max 30 per request) and the model writes **notes per clip** once — shot, camera move, subject motion, action, tags like `drift`, energy 1–5, the **best moments with timestamps**, whether it's a good hook. The notes are cached on the media item, so later prompts send no images and are cheap. See them under **What the AI saw** (Re-analyze / Clear notes).
+- A **professional editing prompt** for short-form reels: open on the strongest shot, start clips at their best moments (`arrangeClips` in-points), cut on the beats and faster near drops, hold and speed-ramp the action shots, transitions only on drops, one grade, short titles inside the 9:16 safe area, exact length, never the same shot twice in a row.
+- **Style presets:** Car / phonk, Cinematic, Vlog, Sport.
+- **Gemini uses its native API** (`generateContent`, frames as `inline_data`); OpenAI-compatible providers get `image_url` data URLs. Text-only models (e.g. Groq `gpt-oss`) fall back gracefully to the timeline-only request.
+- New `arrangeClips` action and `autoBeatEdit` `hold` / `mix` options ([docs/API.md](docs/API.md)).
+
+## v0.5.1 — free AI keys (Gemini, Groq)
 
 The AI assistant now works well with **free** keys. Under **AI tab → Provider settings → Provider** pick a preset and the base URL and model are filled in:
 
 | Preset | Base URL | Default model | Free key |
 |---|---|---|---|
-| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-3-flash-preview` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+| Google Gemini (native API since v0.6) | `https://generativelanguage.googleapis.com/v1beta` | `gemini-3-flash-preview` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
 | Groq | `https://api.groq.com/openai/v1` | `openai/gpt-oss-120b` | [console.groq.com/keys](https://console.groq.com/keys) |
 | OpenAI, OpenRouter, Ollama, LM Studio | prefilled | prefilled | — |
 
@@ -87,7 +97,7 @@ v0.3.0 added 59 GL Transitions, the new layout, Auto beat edit, LUT grades and e
 **AI & automation**
 - `NDS.api`: JSON actions for every edit, `getTimeline()` / `applyPlan()`, one undo step per action or plan ([docs/API.md](docs/API.md))
 - **On-device AI (free, no key):** Whisper auto captions (English / Persian / auto, word timings, SRT) and AI background removal (remove / blur / colour) with Transformers.js — WebGPU or WASM, in a Web Worker, models cached by the browser
-- AI tab for any OpenAI-compatible provider (presets for Google Gemini and Groq — free keys work — plus OpenAI, OpenRouter, Ollama, LM Studio): prompt → proposed actions → confirm → apply → undo
+- AI tab for any OpenAI-compatible provider or native Gemini (presets for Google Gemini and Groq — free keys work — plus OpenAI, OpenRouter, Ollama, LM Studio): prompt → proposed actions → confirm → apply → undo; with a vision model it looks at sampled frames of your clips and caches per-clip notes (best moments, energy, drift / action shots); style presets Car / phonk, Cinematic, Vlog, Sport
 - Plugin hook `NDS.registerPlugin({id, name, panel, actions})` ([docs/ROADMAP.md](docs/ROADMAP.md))
 
 **Mobile**
@@ -129,7 +139,7 @@ src/e.js            panels, properties, captions, SFX
 src/f.js            export, projects, help, init, headless render helpers (NDS.frameAt / mixWav)
 src/g.js            smart tools (scenes, silence, reframe), templates, Smart menu
 src/h.js            NDS.api command layer, timeline JSON, AI assistant, plugins, on-device AI (Transformers.js worker, Whisper captions, background removal)
-tools/              headless renderers (render_reel.py from a plan, render_timeline.py from timeline JSON), build.sh, Playwright tests (test.py … test8.py, test7_real.py), make_test_assets.sh, build_glt.py
+tools/              headless renderers (render_reel.py from a plan, render_timeline.py from timeline JSON), build.sh, Playwright tests (test.py … test9.py, test7_real.py), make_test_assets.sh, build_glt.py
 docs/               API.md, ROADMAP.md, screenshots
 examples/           example render plan
 ```
@@ -211,6 +221,8 @@ The full action list, the timeline JSON schema, the AI assistant protocol and th
 
 The Playwright tests in `tools/` expect the editor and test media in `/workspace/work/editor/` (set `NDS_ED` to test another build with `test6.py` / `test7.py`). `tools/make_test_assets.sh` generates the synthetic clips with ffmpeg and espeak-ng (shot changes, speech with pauses, a moving subject, a music tone, English and Persian speech, a portrait clip).
 
+- `test9.py` — AI vision with mocked providers (no network): frame sampling and size, native Gemini `inline_data` + `x-goog-api-key`, analysis pass and cache (reuse, undo, Re-analyze / Clear), direct frames mode, OpenAI-compatible `image_url`, text-only fallback, vision defaults per model, style presets, `arrangeClips`, `autoBeatEdit` hold / mix.
+- `ai_vision_test.py <model> <gemini|groq> [tag] [vision 1|0]` — the real-provider vision test (needs network and a key; clips named `clip1…clip5` so the model has to look). It forwards the browser's request from Python via `page.route`.
 - `test8.py` — AI assistant robustness with a mocked provider (no network): tolerant parsing, aliases, JSON-mode fallback, 429 retry, partial apply, Gemini / Groq presets, `autoBeatEdit` dur / maxCut, transitions on drops.
 - `test7.py` — on-device AI with mocked models (no network): AI tab section, actions, captions preview / confirm / undo, Persian, SRT, cancel, background removal in preview and export.
 - `test7_real.py asr | fa | tiny | cancel | seg | ormbg` — runs the real Whisper / MODNet / ORMBG models in headless Chromium (needs network; uses a persistent profile so models are cached between runs).

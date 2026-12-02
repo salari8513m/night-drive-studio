@@ -74,6 +74,7 @@ Inside `applyPlan`, a string argument of the form `"$N.key"` or `"$N.key[i]"` is
 | `clearKeyframes` | `clipId`, `prop?` | |
 | `addMarker` | `time`, `beat?` | |
 | `setProject` | `name?`, `aspect?` (`16:9, 9:16, 1:1, 4:5, 4:3, 21:9`), `bg?` (`#rrggbb`) | |
+| `arrangeClips` (v0.6) | `order`: `[{clipId` or `mediaId, in?, dur?}]` (or `[clipId…]`) in play order, `trackId?`, `keepOthers?` (default false: unlisted clips on that track are removed) | Lays the clips back-to-back from 0 (first = the hook) and sets each source in-point (`in`, seconds into the media; `dur` defaults to the rest of the media). `mediaId` reuses that media's clip if it isn't listed yet, otherwise adds another clip of it (another moment). A clip can't be listed twice. Run it before `autoBeatEdit`. `{clipIds, dur}` |
 
 `setProps` checks every path against the clip defaults: unknown paths, wrong value types and invalid enum values (filter, grade, ramp, blend, fit, font, anim, role, `mask.type`, `tIn.type`…) are rejected. It cannot change identity or timing fields (`id, type, trackId, mediaId, start, dur, in, speed, kf, fx`); use the dedicated actions. Setting `x, y, scale, rot` or `opacity` clears that property's keyframes.
 
@@ -81,7 +82,7 @@ Inside `applyPlan`, a string argument of the form `"$N.key"` or `"$N.key[i]"` is
 
 | Action | Arguments | What it does |
 |---|---|---|
-| `autoBeatEdit` | `trackId?`, `sens?`, `minCut?`, `dur?`, `maxCut?` | Finds beats in the music; one clip is split on the beats, several clips get their cuts snapped to beats. Also re-times template slots. `dur`: make the edit that long (clips back-to-back at about dur/N each, music and other clips trimmed to the end, music fade-out). `maxCut`: split clips longer than this on beats, spreading the parts over the source (jump cuts). Returns `{beats, cuts, clipIds, dur}`. |
+| `autoBeatEdit` | `trackId?`, `sens?`, `minCut?`, `dur?`, `maxCut?`, `hold?`, `mix?` | Finds beats in the music; one clip is split on the beats, several clips get their cuts snapped to beats. Also re-times template slots. `dur`: make the edit that long (clips back-to-back at about dur/N each, music and other clips trimmed to the end, music fade-out). `maxCut`: split clips longer than this on beats, spreading the parts over the source (jump cuts). `hold` (v0.6): clip ids never split (held hero / ramp shots). `mix` (v0.6, with `maxCut`): re-order the pieces round-robin across their source media so the same shot doesn't play twice in a row (the beat-timed slots and held clips stay in place). Returns `{beats, cuts, clipIds, dur}`. |
 | `detectScenes` | `clipId`, `threshold?` (0–1, default 0.3), `minLen?` (default 0.6 s), `split?` (default true) | Splits a video at shot changes (luma + histogram difference, refined to the frame). Returns `{cuts, clipIds}`. |
 | `removeSilence` | `clipId`, `threshold?` (dBFS, default −40), `minSilence?` (0.4 s), `pad?` (0.08 s) | Cuts quiet parts out of a clip with speech and closes the gaps (later clips on the track move up). Returns `{removed, clipIds}`. |
 | `autoReframe` | `clipId*`, `aspect?` (default `9:16`), `mode?` (`track` / `center`), `smooth?`, `setAspect?` | Cover-fits clips and keyframes the crop centre (`x`) to follow motion and brightness. The keys are normal keyframes you can edit; the clip panel also has a keyframable **Crop centre** slider. |
@@ -169,23 +170,32 @@ When a timeline is applied, missing fields get their defaults, ids are kept, tra
 
 ## AI assistant
 
-The **AI** tab (sparkle icon, or the **AI** button in the top bar) is a thin client for any OpenAI-compatible `/chat/completions` endpoint:
+The **AI** tab (sparkle icon, or the **AI** button in the top bar) is a thin client for any OpenAI-compatible `/chat/completions` endpoint, or Google Gemini's native `generateContent` API (since v0.6, when the base URL is `https://generativelanguage.googleapis.com/v1beta`; the key goes in the `x-goog-api-key` header):
 
 1. Under **Provider settings** pick a **Provider** preset or enter a base URL (default `https://api.openai.com/v1`), a model (default `gpt-4o-mini`) and an API key. Without a key the tab shows a "Connect an AI provider" hint and the Ask button is disabled.
 
    | Preset | Base URL | Model | Key |
    |---|---|---|---|
-   | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-3-flash-preview` | free, [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+   | Google Gemini (native) | `https://generativelanguage.googleapis.com/v1beta` | `gemini-3-flash-preview` | free, [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
    | Groq | `https://api.groq.com/openai/v1` | `openai/gpt-oss-120b` | free, [console.groq.com/keys](https://console.groq.com/keys) |
    | OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` | paid |
    | OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-4o-mini` | |
    | Ollama / LM Studio | `http://localhost:11434/v1` / `http://localhost:1234/v1` | local | none |
 
-   Free Gemini (AI Studio) and Groq keys work. If a Gemini model answers "high demand" (503), the editor retries twice; try another flash model if it persists.
-2. Type an instruction. The editor sends the system prompt (the action list from `listActions({ai:true})` plus rules and a reel recipe), and a user message containing `{instruction, playhead, selectedClipId, timeline, music}` where `timeline` is `getTimeline()` and `music` is `{clipId, start, end, beats:[…], drops:[…]}` (timeline seconds, or null without music). Media files are never sent.
+   The pre-v0.6 Gemini URL `…/v1beta/openai` still works as an OpenAI-compatible endpoint. Free Gemini (AI Studio) and Groq keys work. If a Gemini model answers "high demand" (503), the editor retries twice; try another flash model if it persists.
+2. Pick a **Style** (Car / phonk — default, Cinematic, Vlog, Sport, or none) and type an instruction. The editor sends the system prompt (editing rules for short-form reels, the action list from `listActions({ai:true})` with argument schemas, the reel recipe, the style guidance and two compact examples; “return only JSON”), and a user message containing `{instruction, playhead, selectedClipId, timeline, music, clipNotes?}` where `timeline` is `getTimeline()`, `music` is `{clipId, start, end, beats:[…], drops:[…]}` (timeline seconds, or null without music) and `clipNotes` are the cached vision notes (below). Media files are never sent; with vision on, small frames are (below).
 3. The model should answer `{"summary": "…", "actions": [{"action": "…", "args": {…}}]}` (JSON mode is on by default; if the provider rejects `response_format` or fails JSON validation, the request is retried without it). Replies are parsed tolerantly: markdown fences, `<think>` blocks, prose around the JSON, trailing commas, nested `plan`/`edits` arrays, near-miss action names (`addTransition` → `setTransition`, shown as "from …"), flattened or snake_case args, `clipId: "all"`. A reply with no usable JSON gets one repair request. 429/502/503 are retried twice.
 4. The proposed actions are listed with checkboxes. Unknown actions and `export` are flagged and can't be applied. Nothing changes until you press **Apply**.
 5. Apply runs the checked actions with `applyPlan` (one undo step, all-or-nothing). If an action fails, nothing changes; that action is unchecked with its error and **Apply** again runs the rest. **Undo AI edit** (or Ctrl+Z) reverts it.
+
+### Vision: “Let AI see the clips” (v0.6)
+
+- **Default:** on for Gemini URLs and model names that look vision-capable (`gemini`, `gpt-4o`, `gpt-4.1`, `gpt-5`, `o3`/`o4`, `claude`, `llama-4`, `pixtral`, `…-vl`, `llava`…), off otherwise; the checkbox overrides it (saved with the provider settings).
+- **Frames:** for each video / image used on the timeline (or all media when the timeline is empty): 5 frames at (i + 0.5)/5 of the duration (1 for photos), scaled to 384 px on the long side, JPEG quality 0.72, plus a measured picture-change score (0–100) between consecutive frames. At most 30 images per request (fewer frames per clip, minimum 2, then fewer clips). Each frame follows a text label `"<mediaId> @ <source seconds> s"`. Gemini: `{inline_data:{mime_type:"image/jpeg", data}}` parts; OpenAI-compatible: `{type:"image_url", image_url:{url:"data:image/jpeg;base64,…", detail:"low"}}` content parts.
+- **Analysis pass** (“Analyze once, reuse notes”, default on): media without notes are sent once with an analysis prompt; the reply `{"clips":[{mediaId, shot, camera, subjectMotion, subject, action, tags[], energy 1-5, best:[{t, why}], hook}]}` is normalised (best `t` clamped to the clip, at most 3) and cached per media (`media.ai`, saved with the project and kept through undo). The edit request then carries only `clipNotes` — no images — so follow-up instructions are cheap. Off: the frames are attached to the edit request instead. If the analysis reply can't be parsed, the frames are sent with the edit request.
+- **Fallback:** a 400/404/413/415/422 answer to a request with images marks the model as text-only for the session and the edit is sent without frames (“This model can’t see images: sent the timeline only”).
+- **UI:** the result box says what was sent (“Looked at 25 frames of 5 clips”, “Used cached clip notes”…); **What the AI saw** lists the notes with **Re-analyze** and **Clear notes**.
+- **Script access:** `NDS.ai.assistant.notes()`, `.analyze({force:true})`, `.clearNotes()`, `.visionOn()`, `.styles()`, `.systemPrompt()`, `.frames(mediaId, n)` (timestamps and sizes), `.limits` (`{frames, px, q, maxImages}`).
 
 **Key handling:** the key is stored only in this browser (`localStorage`, or `sessionStorage` when "Remember key on this device" is off), separately from the provider settings. It is never written to the project, the timeline JSON, project files, exports, the undo history or the console, and provider error messages are scrubbed of it. Remove key deletes it.
 
